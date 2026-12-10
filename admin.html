@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پنل مدیریت | هایپرمارکت ملت</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.0.3/Vazirmatn-font-face.css');
+  :root{--g:#17543b;--g2:#26734f;--bg:#f4f7f5;--line:#e2eae2;--muted:#718078;--white:#fff;--danger:#c94750}
+  *{box-sizing:border-box; outline:none;}
+  body{margin:0;background:var(--bg);color:#203027;font-family:Vazirmatn, Tahoma, Arial, sans-serif;line-height:1.6; font-size:14px;}
+  button,input,select,textarea{font:inherit}button{cursor:pointer;border:0} 
+  a{text-decoration:none; color:inherit;}
+  .wrap{max-width:1100px;margin:auto;padding:0 18px}
+
+  /* لایه‌بندی و لاگین */
+  .login-screen{display:grid; place-items:center; min-height:100vh; background:var(--bg); padding:20px;}
+  .login-box{background:#fff; padding:40px; border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,0.05); text-align:center; width:100%; max-width:400px;}
+  .role-btn{display:flex; align-items:center; gap:15px; background:#f7faf6; border:1px solid var(--line); padding:15px 20px; border-radius:12px; margin-bottom:15px; width:100%; text-align:right; font-weight:bold; transition:0.2s;}
+  .role-btn:hover{border-color:var(--g); background:#eaf3ec;}
+  .role-btn .ico{font-size:24px;}
+  
+  .app-screen{display:none; min-height:100vh;}
+  .app-screen.active{display:flex; flex-direction:column;}
+
+  /* هدر داشبورد */
+  header{background:#fff; border-bottom:1px solid var(--line);}
+  .bar{display:flex; justify-content:space-between; align-items:center; height:70px;}
+  .brand{font-weight:900; font-size:20px; color:var(--g); display:flex; align-items:center; gap:10px;}
+  .brand-logo{background:var(--g); color:#fff; width:36px; height:36px; display:grid; place-items:center; border-radius:8px; font-size:20px;}
+  
+  /* بدنه داشبورد */
+  .dashboard-body{display:flex; flex:1;}
+  .sidebar{width:240px; background:#fff; border-left:1px solid var(--line); padding:20px 10px; flex-shrink:0;}
+  .nav-item{display:block; width:100%; text-align:right; padding:12px 15px; border-radius:8px; color:#555; font-weight:bold; margin-bottom:5px; background:transparent; position:relative;}
+  .nav-item:hover, .nav-item.active{background:#eaf3ec; color:var(--g);}
+  .nav-badge{position:absolute; left:15px; top:50%; transform:translateY(-50%); background:var(--danger); color:#fff; font-size:10px; padding:2px 6px; border-radius:10px;}
+  .content{flex:1; padding:30px; overflow-y:auto;}
+  
+  /* کارت‌ها و فرم‌ها */
+  .card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:20px;}
+  .stats-grid{display:grid; grid-template-columns:repeat(4, 1fr); gap:15px; margin-bottom:20px;}
+  .stat-box{background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px;}
+  .stat-box span{font-size:12px; color:var(--muted);}
+  .stat-box b{display:block; font-size:24px; color:var(--g); margin-top:5px;}
+  .btn{background:var(--g);color:white;padding:10px 20px;border-radius:8px;font-weight:bold; transition:0.2s; display:inline-flex; align-items:center; justify-content:center; gap:8px;}
+  .btn:hover{background:var(--g2)}.btn.soft{background:#eaf3ec;color:var(--g)}
+  .btn.danger{background:var(--danger); color:#fff;}
+  .btn-sm{padding:6px 12px; font-size:12px;}
+  
+  /* جدول */
+  .tablewrap{overflow-x:auto;}
+  table{width:100%; border-collapse:collapse;}
+  th, td{padding:12px; text-align:right; border-bottom:1px solid var(--line); font-size:13px;}
+  th{color:var(--muted); font-weight:normal;}
+  
+  /* مودال */
+  .modal-overlay{position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); display:none; place-items:center; z-index:1000; padding:20px;}
+  .modal-overlay.open{display:grid;}
+  .modal{background:#fff; width:100%; max-width:500px; border-radius:16px; padding:25px; max-height:90vh; overflow-y:auto;}
+  
+  /* فرم */
+  .field{display:flex; flex-direction:column; gap:8px; margin-bottom:15px;}
+  .field label{font-size:12px; font-weight:bold; color:#555;}
+  .field input, .field select, .field textarea{padding:10px; border:1px solid var(--line); border-radius:8px; background:#f7faf6; width:100%;}
+  
+  /* چیپ‌ها */
+  .badge{padding:4px 10px; border-radius:20px; font-size:11px; font-weight:bold;}
+  .b-1{background:#fff3cd; color:#856404;}
+  .b-2{background:#cce5ff; color:#004085;}
+  .b-3{background:#d4edda; color:#155724;}
+  .b-4{background:#f8d7da; color:#721c24;}
+
+  /* اعلان‌ها */
+  .notif-item{padding:15px; border-bottom:1px solid var(--line); background:#f9fbf9; margin-bottom:10px; border-radius:8px;}
+  .notif-item.unread{background:#eaf3ec; border-right:4px solid var(--g);}
+
+  @media(max-width:800px){
+    .dashboard-body{flex-direction:column;}
+    .sidebar{width:100%; display:flex; overflow-x:auto; padding:10px; border-left:0; border-bottom:1px solid var(--line);}
+    .nav-item{white-space:nowrap; width:auto; margin-left:5px; margin-bottom:0; padding:10px 15px;}
+    .nav-badge{left:5px; top:5px; transform:none;}
+    .stats-grid{grid-template-columns:1fr 1fr;}
+    .content{padding:15px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- صفحه ورود -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-box">
+    <div class="brand" style="justify-content:center; margin-bottom:20px;"><div class="brand-logo">M</div> پنل مدیریت ملت</div>
+    <h2 id="loginTitle" style="margin-bottom:25px;">لطفاً نقش خود را انتخاب کنید</h2>
+    
+    <div id="roleSelection">
+      <button class="role-btn" onclick="selectRole('manager')"><span class="ico">👑</span> <b>مدیر کل</b></button>
+      <button class="role-btn" onclick="selectRole('courier')"><span class="ico">🛵</span> <b>پیک</b></button>
+      <button class="role-btn" onclick="selectRole('developer')"><span class="ico">💻</span> <b>توسعه‌دهنده</b></button>
+    </div>
+
+    <div id="loginForm" style="display:none;">
+      <div class="field" style="text-align:right;">
+        <label>نام کاربری</label>
+        <input id="loginUser" type="text" placeholder="نام کاربری خود را وارد کنید" style="direction:ltr; text-align:left;">
+      </div>
+      <div class="field" style="text-align:right;">
+        <label>رمز عبور</label>
+        <input id="loginPass" type="password" placeholder="••••••••" style="direction:ltr; text-align:left;">
+      </div>
+      <button class="btn" style="width:100%; margin-top:10px;" onclick="doLogin()">ورود به پنل</button>
+      <button class="btn soft" style="width:100%; margin-top:10px;" onclick="backToRoles()">بازگشت</button>
+    </div>
+  </div>
+</div>
+
+<!-- اپلیکیشن اصلی -->
+<div id="appScreen" class="app-screen">
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><div class="brand-logo">M</div> پنل مدیریت</div>
+      <div style="display:flex; gap:15px; align-items:center;">
+        <span id="userRoleLabel" style="font-weight:bold; color:var(--g)"></span>
+        <button class="btn soft btn-sm" onclick="logout()">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="dashboard-body">
+    <aside class="sidebar" id="sidebarMenu"></aside>
+    <main class="content" id="mainContent"></main>
+  </div>
+</div>
+
+<!-- مودال عمومی -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+// ===== داده‌های اولیه =====
+const defaultProducts = [
+  {id:1, name:'سیب قرمز', cat:'میوه و سبزی', price:65000, stock:24, image:''},
+  {id:2, name:'شیر تازه', cat:'لبنیات', price:42000, stock:18, image:''}
+];
+
+const fa = n => Number(n||0).toLocaleString('fa-IR');
+let role = ''; 
+let tempRole = '';
+let currentUser = '';
+
+const getData = (key, fallback) => JSON.parse(localStorage.getItem(key)) || fallback;
+const setData = (key, data) => localStorage.setItem(key, JSON.stringify(data));
+
+let products = getData('mellat_products', defaultProducts);
+let orders = getData('mellat_orders', [
+  {id:'MLT-1001', user:'09121234567', name:'علی رضایی', date:'۱۴۰۲/۰۹/۱۵', total:150000, status:1, items:[{name:'سیب قرمز', qty:2, price:65000}], address:'تهران، ولیعصر، پلاک ۱۲'},
+  {id:'MLT-1002', user:'09127654321', name:'مریم احمدی', date:'۱۴۰۲/۰۹/۱۶', total:90000, status:2, items:[{name:'شیر تازه', qty:2, price:42000}], address:'تهران، انقلاب، کوچه بهار', courier:'رضا'}
+]);
+let notifications = getData('mellat_notifications', [
+  {id: 1, role: 'manager', title: 'سفارش جدید ثبت شد', desc: 'سفارش MLT-1002 توسط مریم احمدی', read: false, time: '۱۰ دقیقه پیش'},
+  {id: 2, role: 'courier', title: 'سفارش جدید تخصیص یافت', desc: 'سفارش MLT-1002 به شما تخصیص یافت.', read: false, time: '۵ دقیقه پیش'}
+]);
+
+// ===== ورود =====
+function selectRole(r) {
+  tempRole = r;
+  document.getElementById('roleSelection').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'block';
+  document.getElementById('loginTitle').textContent = 'ورود ' + {manager:'مدیر کل', courier:'پیک', developer:'توسعه‌دهنده'}[r];
+  
+  // پیش‌فرض برای تست
+  document.getElementById('loginUser').value = r === 'courier' ? 'reza' : 'admin';
+  document.getElementById('loginPass').value = '1234';
+}
+
+function backToRoles() {
+  document.getElementById('roleSelection').style.display = 'block';
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('loginTitle').textContent = 'لطفاً نقش خود را انتخاب کنید';
+}
+
+function doLogin() {
+  let u = document.getElementById('loginUser').value.trim();
+  let p = document.getElementById('loginPass').value;
+  if(!u || !p) return alert('لطفا نام کاربری و رمز را وارد کنید.');
+
+  role = tempRole;
+  currentUser = u;
+  
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appScreen').classList.add('active');
+  document.getElementById('userRoleLabel').textContent = {manager:'مدیر کل', courier:'پیک ('+u+')', developer:'توسعه‌دهنده'}[role];
+  
+  renderSidebar();
+  loadDashboard();
+}
+
+function logout() {
+  role = '';
+  document.getElementById('loginScreen').style.display = 'grid';
+  backToRoles();
+  document.getElementById('appScreen').classList.remove('active');
+}
+
+// ===== منو =====
+function renderSidebar() {
+  let unreadCount = notifications.filter(n => n.role === role && !n.read).length;
+  let menu = [];
+  if(role === 'manager') {
+    menu = [
+      {id:'dashboard', label:'📊 داشبورد'},
+      {id:'orders', label:'📦 سفارش‌ها'},
+      {id:'coupons', label:'🎟️ کدهای تخفیف'},
+      {id:'couriers', label:'🛵 مدیریت پیک‌ها'},
+      {id:'notifications', label:'🔔 اعلان‌ها', badge: unreadCount},
+      {id:'settings', label:'⚙️ تنظیمات'}
+    ];
+  } else if(role === 'courier') {
+    menu = [
+      {id:'courier-orders', label:'🛵 سفارش‌های من'},
+      {id:'courier-gps', label:'📍 موقعیت من'},
+      {id:'notifications', label:'🔔 اعلان‌ها', badge: unreadCount}
+    ];
+  } else if(role === 'developer') {
+    menu = [
+      {id:'dev-products', label:'📦 مدیریت محصولات'},
+      {id:'dev-cats', label:'📑 دسته‌بندی‌ها'}
+    ];
+  }
+
+  document.getElementById('sidebarMenu').innerHTML = menu.map((m, i) => 
+    `<button class="nav-item ${i===0?'active':''}" onclick="navigate('${m.id}', this)">
+      ${m.label} ${m.badge > 0 ? `<span class="nav-badge">${fa(m.badge)}</span>` : ''}
+    </button>`
+  ).join('');
+}
+
+function navigate(pageId, btn) {
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  
+  const content = document.getElementById('mainContent');
+  content.innerHTML = '';
+
+  if(pageId === 'dashboard') loadDashboard();
+  else if(pageId === 'orders') renderAdminOrders();
+  else if(pageId === 'coupons') renderCoupons();
+  else if(pageId === 'couriers') renderCouriers();
+  else if(pageId === 'notifications') renderNotifications();
+  else if(pageId === 'settings') renderSettings();
+  else if(pageId === 'courier-orders') renderCourierOrders();
+  else if(pageId === 'courier-gps') renderGPS();
+  else if(pageId === 'dev-products') renderDevProducts();
+  else if(pageId === 'dev-cats') renderDevCats();
+}
+
+// ===== مودال اطلاعات مشتری =====
+function showCustomerInfo(orderId) {
+  let o = orders.find(x => x.id === orderId);
+  if(!o) return;
+  let html = `
+    <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+      <h3 style="margin:0;">اطلاعات مشتری</h3>
+      <button onclick="closeModal()" style="background:transparent; font-size:24px;">×</button>
+    </div>
+    <div style="background:#f9fbf9; padding:15px; border-radius:10px; margin-bottom:15px;">
+      <p style="margin:0 0 10px;"><b>نام:</b> ${o.name}</p>
+      <p style="margin:0 0 10px;"><b>شماره تماس:</b> <span style="direction:ltr; display:inline-block; font-family:monospace;">${o.user}</span></p>
+      <p style="margin:0;"><b>آدرس:</b> ${o.address}</p>
+    </div>
+    <h4 style="margin-bottom:10px;">محصولات سفارش:</h4>
+    ${o.items.map(i => `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding:8px 0; font-size:13px;">
+      <span>${i.name} ×${fa(i.qty)}</span><b>${fa(i.price * i.qty)} تومان</b>
+    </div>`).join('')}
+    <div style="display:flex; justify-content:space-between; margin-top:15px; font-size:16px; color:var(--g); font-weight:bold;">
+      <span>مبلغ کل:</span><span>${fa(o.total)} تومان</span>
+    </div>
+    <button class="btn" style="width:100%; margin-top:20px;" onclick="closeModal()">بستن</button>
+  `;
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+// ===== داشبورد (جامع) =====
+function loadDashboard() {
+  if(role === 'courier') return renderCourierOrders();
+  if(role === 'developer') return renderDevProducts();
+
+  let todayOrders = orders.filter(o => o.date === '۱۴۰۲/۰۹/۱۶'); 
+  let inProgress = orders.filter(o => o.status < 4);
+  let totalIncome = orders.reduce((s,o)=>s+o.total,0);
+  
+  let html = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <h2>داشبورد مدیریت</h2>
+      <button class="btn soft" onclick="exportExcel()">📥 خروجی اکسل</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box"><span>سفارشات امروز</span><b>${fa(todayOrders.length)}</b></div>
+      <div class="stat-box"><span>کل سفارشات</span><b>${fa(orders.length)}</b></div>
+      <div class="stat-box"><span>سفارشات در جریان</span><b>${fa(inProgress.length)}</b></div>
+      <div class="stat-box"><span>درآمد کل</span><b>${fa(totalIncome)} ت</b></div>
+    </div>
+    
+    <div class="card">
+      <h3>آخرین سفارشات</h3>
+      <div class="tablewrap">
+        <table>
+          <tr><th>کد</th><th>مشتری</th><th>تاریخ</th><th>مبلغ</th><th>وضعیت</th><th>مشاهده</th></tr>
+          ${orders.slice(-5).reverse().map(o => `<tr>
+            <td>${o.id}</td><td>${o.name}</td><td>${o.date}</td><td>${fa(o.total)}</td>
+            <td><span class="badge b-${o.status}">${['','بررسی','بسته‌بندی','ارسال','تحویل'][o.status]}</span></td>
+            <td><button class="btn soft btn-sm" onclick="showCustomerInfo('${o.id}')">جزئیات</button></td>
+          </tr>`).join('')}
+        </table>
+      </div>
+    </div>
+  `;
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function exportExcel() {
+  let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+  csvContent += "کد سفارش,نام مشتری,تاریخ,مبلغ,وضعیت\n";
+  orders.forEach(o => {
+    csvContent += `${o.id},${o.name},${o.date},${o.total},${o.status}\n`;
+  });
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", "orders_report.csv");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+// ===== مدیریت سفارش‌ها (مدیر) =====
+function renderAdminOrders() {
+  let html = `
+    <h2>مدیریت سفارش‌ها</h2>
+    <div class="card">
+      <div class="tablewrap">
+        <table>
+          <tr><th>کد</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th><th>اطلاعات مشتری</th><th>تخصیص پیک</th><th>تغییر وضعیت</th></tr>
+          ${orders.map(o => `
+            <tr>
+              <td>${o.id}</td><td>${o.name}</td><td>${fa(o.total)}</td>
+              <td><span class="badge b-${o.status}">${['','بررسی','بسته‌بندی','ارسال','تحویل'][o.status]}</span></td>
+              <td><button class="btn soft btn-sm" onclick="showCustomerInfo('${o.id}')">مشاهده</button></td>
+              <td><button class="btn soft btn-sm" onclick="assignCourier('${o.id}')">${o.courier ? o.courier : 'تخصیص پیک'}</button></td>
+              <td>
+                <select style="padding:5px; border-radius:5px;" onchange="updateOrderStatus('${o.id}', this.value)">
+                  <option value="1" ${o.status==1?'selected':''}>در حال بررسی</option>
+                  <option value="2" ${o.status==2?'selected':''}>در حال بسته‌بندی</option>
+                  <option value="3" ${o.status==3?'selected':''}>ارسال شده</option>
+                  <option value="4" ${o.status==4?'selected':''}>تحویل شده</option>
+                </select>
+              </td>
+            </tr>
+          `).join('')}
+        </table>
+      </div>
+    </div>
+  `;
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function updateOrderStatus(id, status) {
+  let o = orders.find(x => x.id === id);
+  if(o) { o.status = Number(status); setData('mellat_orders', orders); alert('وضعیت تغییر کرد.'); }
+}
+
+function assignCourier(orderId) {
+  let name = prompt('نام پیک را وارد کنید (مثلاً: رضا):');
+  if(!name) return;
+  let o = orders.find(x => x.id === orderId);
+  if(o) { 
+    o.courier = name; 
+    setData('mellat_orders', orders); 
+    notifications.push({id: Date.now(), role: 'courier', title: 'سفارش جدید تخصیص یافت', desc: `سفارش ${o.id} به شما تخصیص یافت.`, read: false, time: 'همین الان'});
+    setData('mellat_notifications', notifications);
+    renderSidebar();
+    alert('پیک تخصیص یافت و به او اعلان ارسال شد.'); 
+    renderAdminOrders();
+  }
+}
+
+// ===== مدیریت پیک‌ها (با موقعیت) =====
+function renderCouriers() {
+  let couriers = [...new Set(orders.filter(o => o.courier).map(o => o.courier))];
+  let html = `
+    <h2>مدیریت پیک‌ها و موقعیت</h2>
+    <div class="card">
+      <table>
+        <tr><th>نام پیک</th><th>سفارشات فعال</th><th>موقعیت لحظه‌ای (تست)</th></tr>
+        ${couriers.map(c => {
+          let activeOrders = orders.filter(o => o.courier === c && o.status < 4).length;
+          let lat = 35.6892 + (Math.random() * 0.02); 
+          let lng = 51.3890 + (Math.random() * 0.02);
+          return `<tr>
+            <td><b>${c}</b></td>
+            <td>${fa(activeOrders)} سفارش</td>
+            <td><span style="font-family:monospace">عرض: ${lat.toFixed(4)} / طول: ${lng.toFixed(4)}</span> <br><a href="https://maps.google.com/?q=${lat},${lng}" target="_blank" style="color:var(--g); font-size:11px; text-decoration:underline;">مشاهده در نقشه</a></td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="3">پیکی ثبت نشده است.</td></tr>'}
+      </table>
+    </div>
+  `;
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+// ===== کدهای تخفیف =====
+function renderCoupons() {
+  let coupons = getData('mellat_coupons', []);
+  let html = `
+    <h2>کدهای تخفیف</h2>
+    <button class="btn" onclick="openCouponForm()" style="margin-bottom:20px;">+ تولید کد تخفیف</button>
+    <div class="card">
+      <table>
+        <tr><th>کد</th><th>درصد</th><th>حداقل خرید</th><th>وضعیت</th><th>عملیات</th></tr>
+        ${coupons.map((c, idx) => `<tr><td>${c.code}</td><td>${c.percent}%</td><td>${fa(c.minBuy)}</td><td>${c.active?'فعال':'غیرفعال'}</td><td><button class="btn danger btn-sm" onclick="deleteCoupon(${idx})">حذف</button></td></tr>`).join('') || '<tr><td colspan="5">کدی وجود ندارد.</td></tr>'}
+      </table>
+    </div>
+  `;
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function openCouponForm() {
+  let html = `
+    <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+      <h3 style="margin:0;">تولید کد تخفیف</h3>
+      <button onclick="closeModal()" style="background:transparent; font-size:24px;">×</button>
+    </div>
+    <div class="field">
+      <label>درصد تخفیف</label>
+      <input type="number" id="c-percent" value="10" min="1" max="100">
+    </div>
+    <div class="field">
+      <label>حداقل مبلغ خرید (تومان)</label>
+      <input type="number" id="c-minBuy" value="100000" step="10000">
+    </div>
+    <button class="btn" style="width:100%" onclick="saveCoupon()">تولید کد</button>
+  `;
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function saveCoupon() {
+  let percent = Number(document.getElementById('c-percent').value);
+  let minBuy = Number(document.getElementById('c-minBuy').value);
+  if(!percent || percent > 100 || !minBuy) return alert('مقادیر وارد شده معتبر نیستند.');
+  
+  let code = 'MLT-' + Math.floor(Math.random()*9000+1000);
+  let coupons = getData('mellat_coupons', []);
+  coupons.push({code, percent, minBuy, active: true});
+  setData('mellat_coupons', coupons);
+  closeModal();
+  renderCoupons();
+  alert('کد تخفیف ' + code + ' ساخته شد.');
+}
+
+function deleteCoupon(idx) {
+  let coupons = getData('mellat_coupons', []);
+  coupons.splice(idx, 1);
+  setData('mellat_coupons', coupons);
+  renderCoupons();
+}
+
+// ===== تنظیمات =====
+function renderSettings() {
+  document.getElementById('mainContent').innerHTML = `
+    <h2>تنظیمات سیستم</h2>
+    <div class="card">
+      <div class="field"><label>ساعات کاری</label><input type="text" value="۸ صبح تا ۱۰ شب"></div>
+      <div class="field"><label>هزینه ارسال (تومان)</label><input type="number" value="35000"></div>
+      <button class="btn" onclick="alert('تنظیمات ذخیره شد.')">ذخیره تنظیمات</button>
+    </div>
+  `;
+}
+
+// ===== اعلان‌ها =====
+function renderNotifications() {
+  let myNotifs = notifications.filter(n => n.role === role);
+  myNotifs.forEach(n => n.read = true);
+  setData('mellat_notifications', notifications);
+  renderSidebar();
+
+  let html = `
+    <h2>اعلان‌های من</h2>
+    <div class="card">
+      ${myNotifs.length ? myNotifs.map(n => `
+        <div class="notif-item ${!n.read ? 'unread' : ''}">
+          <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+            <b style="color:var(--g)">${n.title}</b>
+            <span class="muted" style="font-size:11px;">${n.time}</span>
+          </div>
+          <p style="margin:0; font-size:13px;">${n.desc}</p>
+        </div>
+      `).join('') : '<p class="muted">اعلان جدیدی ندارید.</p>'}
+    </div>
+  `;
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+// ===== پنل پیک =====
+function renderCourierOrders() {
+  let myOrders = orders.filter(o => o.courier === currentUser);
+  
+  let html = `
+    <h2>سفارش‌های من (${currentUser})</h2>
+    ${myOrders.length ? myOrders.map(o => `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:10px; margin-bottom:15px;">
+          <b style="font-size:16px;">سفارش ${o.id}</b>
+          <span class="badge b-${o.status}">${['','بررسی','بسته‌بندی','ارسال','تحویل'][o.status]}</span>
+        </div>
+        
+        <button class="btn soft btn-sm" style="margin-bottom:15px; width:100%;" onclick="showCustomerInfo('${o.id}')">مشاهده کامل اطلاعات مشتری</button>
+
+        <div style="display:flex; gap:10px;">
+          <button class="btn soft btn-sm" style="flex:1" onclick="courierUpdateStatus('${o.id}', 3)" ${o.status>=3?'disabled':''}>شروع ارسال</button>
+          <button class="btn btn-sm" style="flex:1" onclick="courierUpdateStatus('${o.id}', 4)" ${o.status>=4?'disabled':''}>تحویل داده شد</button>
+        </div>
+      </div>
+    `).join('') : '<p>سفارشی به شما تخصیص نیافته است.</p>'}
+  `;
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function courierUpdateStatus(id, status) {
+  let o = orders.find(x => x.id === id);
+  if(o) { 
+    o.status = status; 
+    setData('mellat_orders', orders); 
+    renderCourierOrders(); 
+    alert('وضعیت به‌روزرسانی شد.'); 
+  }
+}
+
+function renderGPS() {
+  document.getElementById('mainContent').innerHTML = `
+    <h2>موقعیت مکانی من</h2>
+    <div class="card">
+      <p class="muted">هنگام ارسال سفارش، موقعیت شما به صورت لحظه‌ای برای مشتری ارسال می‌شود.</p>
+      <button class="btn" onclick="getGPS()">ارسال موقعیت فعلی</button>
+      <p id="gpsText" style="margin-top:20px; font-weight:bold;"></p>
+    </div>
+  `;
+}
+
+function getGPS() {
+  let el = document.getElementById('gpsText');
+  el.textContent = 'در حال دریافت...';
+  if(!navigator.geolocation) { el.textContent = 'مرورگر شما از GPS پشتیبانی نمی‌کند.'; return; }
+  navigator.geolocation.getCurrentPosition(
+    p => el.textContent = `موقعیت شما دریافت شد: عرض ${p.coords.latitude} / طول ${p.coords.longitude}`,
+    () => el.textContent = 'دسترسی به موقعیت داده نشد.'
+  );
+}
+
+// ===== مدیریت محصولات (توسعه‌دهنده) با آپلود عکس =====
+function renderDevProducts() {
+  let html = `
+    <h2>مدیریت محصولات</h2>
+    <button class="btn" onclick="openProductForm()" style="margin-bottom:20px;">+ افزودن محصول</button>
+    <div class="card">
+      <table>
+        <tr><th>تصویر</th><th>نام محصول</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>عملیات</th></tr>
+        ${products.map(p => `<tr>
+          <td>${p.image ? `<img src="${p.image}" style="width:40px; height:40px; border-radius:6px; object-fit:cover;">` : '📦'}</td>
+          <td>${p.name}</td><td>${p.cat}</td><td>${fa(p.price)}</td><td>${p.stock}</td>
+          <td><button class="btn soft btn-sm" onclick="editProduct(${p.id})">ویرایش</button> <button class="btn danger btn-sm" onclick="deleteProduct(${p.id})">حذف</button></td>
+        </tr>`).join('')}
+      </table>
+    </div>
+  `;
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+let tempImageBase64 = '';
+
+function openProductForm() { 
+  tempImageBase64 = '';
+  openModal('افزودن محصول جدید', null); 
+}
+
+function editProduct(id) { 
+  let p = products.find(x => x.id === id);
+  tempImageBase64 = p.image || '';
+  openModal('ویرایش محصول', id); 
+}
+
+function openModal(title, id = null) {
+  let p = id ? products.find(x => x.id === id) : {name:'', cat:'میوه و سبزی', price:0, stock:0};
+  let html = `
+    <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+      <h3 style="margin:0;">${title}</h3>
+      <button onclick="closeModal()" style="background:transparent; font-size:24px;">×</button>
+    </div>
+    <div class="field"><label>نام محصول</label><input id="f-name" value="${p.name}"></div>
+    <div class="field"><label>قیمت</label><input id="f-price" type="number" value="${p.price}"></div>
+    <div class="field"><label>موجودی</label><input id="f-stock" type="number" value="${p.stock}"></div>
+    <div class="field"><label>دسته</label>
+      <select id="f-cat">
+        <option ${p.cat==='میوه و سبزی'?'selected':''}>میوه و سبزی</option>
+        <option ${p.cat==='لبنیات'?'selected':''}>لبنیات</option>
+        <option ${p.cat==='نان و غلات'?'selected':''}>نان و غلات</option>
+        <option ${p.cat==='نوشیدنی'?'selected':''}>نوشیدنی</option>
+        <option ${p.cat==='تنقلات'?'selected':''}>تنقلات</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>تصویر محصول</label>
+      <input type="file" id="f-image" accept="image/*" onchange="previewImage(this)">
+      <div id="img-preview" style="margin-top:10px;">
+        ${tempImageBase64 ? `<img src="${tempImageBase64}" style="width:80px; height:80px; border-radius:8px; object-fit:cover;">` : ''}
+      </div>
+    </div>
+    <button class="btn" style="width:100%" onclick="saveProduct(${id||'null'})">ذخیره محصول</button>
+  `;
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function previewImage(input) {
+  if (input.files && input.files[0]) {
+    let reader = new FileReader();
+    reader.onload = function(e) {
+      tempImageBase64 = e.target.result;
+      document.getElementById('img-preview').innerHTML = `<img src="${tempImageBase64}" style="width:80px; height:80px; border-radius:8px; object-fit:cover;">`;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+function saveProduct(id) {
+  let name = document.getElementById('f-name').value;
+  let price = Number(document.getElementById('f-price').value);
+  let stock = Number(document.getElementById('f-stock').value);
+  let cat = document.getElementById('f-cat').value;
+  
+  if(!name || !price) return alert('نام و قیمت الزامی است.');
+  
+  if(id) {
+    let p = products.find(x => x.id === id);
+    Object.assign(p, {name, price, stock, cat, image: tempImageBase64});
+  } else {
+    products.push({id: Date.now(), name, price, stock, cat, image: tempImageBase64});
+  }
+  setData('mellat_products', products);
+  closeModal();
+  renderDevProducts();
+  alert('محصول ذخیره شد.');
+}
+
+function deleteProduct(id) {
+  if(confirm('حذف شود؟')) {
+    products = products.filter(p => p.id !== id);
+    setData('mellat_products', products);
+    renderDevProducts();
+  }
+}
+
+// ===== دسته‌بندی‌ها =====
+function renderDevCats() {
+  let cats = getData('mellat_cats', ['میوه و سبزی','لبنیات','نان و غلات','نوشیدنی','تنقلات']);
+  document.getElementById('mainContent').innerHTML = `
+    <h2>دسته‌بندی‌ها</h2>
+    <div class="card">
+      ${cats.map((c, i) => `<div style="padding:10px; border-bottom:1px solid #eee; display:flex; justify-content:space-between;"><span>${c}</span><button class="btn danger btn-sm" onclick="delCat(${i})">حذف</button></div>`).join('')}
+      <div style="margin-top:20px; display:flex; gap:10px;">
+        <input id="newCat" placeholder="نام دسته جدید" style="flex:1; padding:10px; border:1px solid #ddd; border-radius:8px;">
+        <button class="btn" onclick="addCat()">افزودن</button>
+      </div>
+    </div>
+  `;
+}
+
+function addCat() {
+  let val = document.getElementById('newCat').value;
+  if(!val) return;
+  let cats = getData('mellat_cats', ['میوه و سبزی','لبنیات','نان و غلات','نوشیدنی','تنقلات']);
+  cats.push(val);
+  setData('mellat_cats', cats);
+  renderDevCats();
+}
+
+function delCat(i) {
+  let cats = getData('mellat_cats', ['میوه و سبزی','لبنیات','نان و غلات','نوشیدنی','تنقلات']);
+  cats.splice(i, 1);
+  setData('mellat_cats', cats);
+  renderDevCats();
+}
+</script>
+</body>
+</html>
