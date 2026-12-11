@@ -15,7 +15,6 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejec
 
 async function upgradeDB() {
   try {
-    // ساخت جداول
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, phone VARCHAR(20) UNIQUE, name VARCHAR(255), pass VARCHAR(255), role VARCHAR(20) DEFAULT 'customer');
       CREATE TABLE IF NOT EXISTS couriers (id SERIAL PRIMARY KEY, username VARCHAR(50) UNIQUE, pass VARCHAR(255), name VARCHAR(255));
@@ -25,21 +24,18 @@ async function upgradeDB() {
       CREATE TABLE IF NOT EXISTS coupons (id SERIAL PRIMARY KEY, code VARCHAR(50) UNIQUE, percent INTEGER, min_buy INTEGER, active BOOLEAN DEFAULT true);
       CREATE TABLE IF NOT EXISTS settings (key VARCHAR(50) PRIMARY KEY, value TEXT);
       CREATE TABLE IF NOT EXISTS otps (phone VARCHAR(20) PRIMARY KEY, code VARCHAR(10));
+      CREATE TABLE IF NOT EXISTS notifications (id SERIAL PRIMARY KEY, role VARCHAR(50), title VARCHAR(255), message TEXT, read BOOLEAN DEFAULT false, date VARCHAR(50));
     `);
     
-    // آپدیت ستون‌های گمشده
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'customer';`);
     await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier VARCHAR(100);`);
 
-    // ساخت ادمین پیش‌فرض
     const adminCheck = await pool.query("SELECT * FROM users WHERE phone = 'admin'");
     if (adminCheck.rows.length === 0) {
       const hashedPass = await bcrypt.hash('5329301', 10);
       await pool.query("INSERT INTO users (phone, name, pass, role) VALUES ('admin', 'مدیر کل', $1, 'admin')", [hashedPass]);
     }
-
-    await pool.query(`INSERT INTO categories (name) VALUES ('میوه و سبزی'), ('لبنیات'), ('نان و غلات'), ('نوشیدنی'), ('تنقلات') ON CONFLICT DO NOTHING`);
-    console.log('✅ Tables ready and verified');
+    console.log('✅ Tables ready');
   } catch (err) { console.error('❌ DB Error', err); }
 }
 upgradeDB();
@@ -98,7 +94,7 @@ app.post('/api/login', async (req, res) => {
       if (result.rows.length > 0) {
         const courier = result.rows[0];
         const isMatch = await bcrypt.compare(pass, courier.pass);
-        if (isMatch) return res.json({ success: true, name: courier.name, role: 'courier' });
+        if (isMatch) return res.json({ success: true, name: courier.name, username: courier.username, role: 'courier' });
       }
       return res.status(401).json({ error: 'اطلاعات پیک اشتباه است' });
     }
@@ -122,7 +118,6 @@ app.post('/api/send-otp', async (req, res) => {
     res.json({ success: true, otp: otp }); 
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.post('/api/register', async (req, res) => {
   const { phone, name, pass } = req.body;
   try {
@@ -142,7 +137,12 @@ app.post('/api/orders', async (req, res) => {
   const { user, name, total, address, time } = req.body;
   const date = new Date().toLocaleDateString('fa-IR');
   try {
-    await pool.query('INSERT INTO orders (user_phone, name, total, address, time, date) VALUES ($1, $2, $3, $4, $5, $6)', [user, name, total, address, time, date]);
+    const result = await pool.query('INSERT INTO orders (user_phone, name, total, address, time, date) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', [user, name, total, address, time, date]);
+    const orderId = result.rows[0].id;
+    
+    await pool.query('INSERT INTO notifications (role, title, message, date) VALUES ($1, $2, $3, $4)', ['manager', 'سفارش جدید', `سفارش شماره ${orderId} توسط ${name} ثبت شد.`, date]);
+    await pool.query('INSERT INTO notifications (role, title, message, date) VALUES ($1, $2, $3, $4)', ['courier', 'سفارش جدید', `سفارش شماره ${orderId} برای ارسال آماده است.`, date]);
+
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
@@ -170,11 +170,15 @@ app.get('/api/couriers', async (req, res) => {
 });
 app.post('/api/couriers', async (req, res) => {
   const { username, pass, name } = req.body;
+  if(!username || !pass || !name) return res.status(400).json({ error: 'لطفاً تمام فیلدها را پر کنید.' });
   try {
     const hashedPass = await bcrypt.hash(pass, 10);
     await pool.query('INSERT INTO couriers (username, pass, name) VALUES ($1, $2, $3)', [username, hashedPass, name]);
     res.json({ success: true });
-  } catch (err) { res.status(500).json({ error: 'خطا در ذخیره پیک: ' + err.message }); }
+  } catch (err) { 
+    if(err.code === '23505') return res.status(400).json({ error: 'این نام کاربری قبلاً استفاده شده است.' });
+    res.status(500).json({ error: 'خطای دیتابیس: ' + err.message }); 
+  }
 });
 app.put('/api/couriers/:id', async (req, res) => {
   const { username, pass, name } = req.body;
@@ -191,6 +195,22 @@ app.put('/api/couriers/:id', async (req, res) => {
 app.delete('/api/couriers/:id', async (req, res) => {
   try { await pool.query('DELETE FROM couriers WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
   catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// --- API اعلان‌ها ---
+app.get('/api/notifications', async (req, res) => {
+  const { role } = req.query;
+  try {
+    const result = await pool.query('SELECT * FROM notifications WHERE role = $1 ORDER BY id DESC', [role]);
+    res.json(result.rows);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+app.put('/api/notifications/read', async (req, res) => {
+  const { role } = req.body;
+  try {
+    await pool.query('UPDATE notifications SET read = true WHERE role = $1', [role]);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // --- API کدهای تخفیف ---
