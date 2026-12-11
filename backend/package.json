@@ -1,7 +1,6 @@
 {
   "name": "mellat-backend",
   "version": "1.0.0",
-  "description": "Backend API for Mellat Hypermarket",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
