@@ -6,6 +6,9 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
 const app = express();
+
+// --- تنظیمات امنیتی و رفع خطای پروکسی گردو ---
+app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
@@ -35,13 +38,15 @@ async function upgradeDB() {
       const hashedPass = await bcrypt.hash('5329301', 10);
       await pool.query("INSERT INTO users (phone, name, pass, role) VALUES ('admin', 'مدیر کل', $1, 'admin')", [hashedPass]);
     }
-    console.log('✅ Tables ready');
+    console.log('✅ Tables ready and verified');
   } catch (err) { console.error('❌ DB Error', err); }
 }
 upgradeDB();
 
+// --- API تست ---
 app.get('/api/test', (req, res) => res.json({ message: 'Backend is working perfectly!' }));
 
+// --- API محصولات ---
 app.get('/api/products', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM products'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -58,6 +63,7 @@ app.delete('/api/products/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// --- API دسته‌بندی‌ها ---
 app.get('/api/categories', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM categories'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -71,6 +77,7 @@ app.delete('/api/categories/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// --- API مشتریان ---
 app.get('/api/customers', async (req, res) => {
   try { 
     const result = await pool.query("SELECT id, phone, name FROM users WHERE role = 'customer' ORDER BY id DESC"); 
@@ -78,6 +85,7 @@ app.get('/api/customers', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// --- API ورود ---
 app.post('/api/login', async (req, res) => {
   const { user, pass, role } = req.body;
   try {
@@ -104,6 +112,7 @@ app.post('/api/login', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// --- API ثبت‌نام و OTP ---
 app.post('/api/send-otp', async (req, res) => {
   const { phone } = req.body;
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -127,6 +136,7 @@ app.post('/api/register', async (req, res) => {
   } catch (err) { res.status(500).json({ error: 'خطا در ثبت‌نام: ' + err.message }); }
 });
 
+// --- API سفارشات ---
 app.post('/api/orders', async (req, res) => {
   const { user, name, total, address, time } = req.body;
   const date = new Date().toLocaleDateString('fa-IR');
@@ -159,6 +169,7 @@ app.put('/api/orders/:id/status', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// --- API پیک‌ها ---
 app.get('/api/couriers', async (req, res) => {
   try { const result = await pool.query('SELECT id, username, name FROM couriers'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -195,6 +206,7 @@ app.delete('/api/couriers/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// --- API اعلان‌ها ---
 app.get('/api/notifications', async (req, res) => {
   const { role } = req.query;
   try {
@@ -211,6 +223,7 @@ app.put('/api/notifications/read', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// --- API کدهای تخفیف ---
 app.get('/api/coupons', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM coupons'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -227,6 +240,7 @@ app.delete('/api/coupons/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// --- API تنظیمات ---
 app.get('/api/settings', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM settings'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
