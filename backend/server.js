@@ -15,6 +15,7 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejec
 
 async function upgradeDB() {
   try {
+    // ساخت جداول
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, phone VARCHAR(20) UNIQUE, name VARCHAR(255), pass VARCHAR(255), role VARCHAR(20) DEFAULT 'customer');
       CREATE TABLE IF NOT EXISTS couriers (id SERIAL PRIMARY KEY, username VARCHAR(50) UNIQUE, pass VARCHAR(255), name VARCHAR(255));
@@ -23,19 +24,22 @@ async function upgradeDB() {
       CREATE TABLE IF NOT EXISTS categories (id SERIAL PRIMARY KEY, name VARCHAR(100) UNIQUE);
       CREATE TABLE IF NOT EXISTS coupons (id SERIAL PRIMARY KEY, code VARCHAR(50) UNIQUE, percent INTEGER, min_buy INTEGER, active BOOLEAN DEFAULT true);
       CREATE TABLE IF NOT EXISTS settings (key VARCHAR(50) PRIMARY KEY, value TEXT);
+      CREATE TABLE IF NOT EXISTS otps (phone VARCHAR(20) PRIMARY KEY, code VARCHAR(10));
     `);
     
-    // اضافه کردن ستون role اگر نبود
+    // آپدیت ستون‌های گمشده
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'customer';`);
     await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier VARCHAR(100);`);
 
-    // ادمین پیش‌فرض
+    // ساخت ادمین پیش‌فرض
     const adminCheck = await pool.query("SELECT * FROM users WHERE phone = 'admin'");
     if (adminCheck.rows.length === 0) {
       const hashedPass = await bcrypt.hash('5329301', 10);
       await pool.query("INSERT INTO users (phone, name, pass, role) VALUES ('admin', 'مدیر کل', $1, 'admin')", [hashedPass]);
     }
-    console.log('✅ Tables ready');
+
+    await pool.query(`INSERT INTO categories (name) VALUES ('میوه و سبزی'), ('لبنیات'), ('نان و غلات'), ('نوشیدنی'), ('تنقلات') ON CONFLICT DO NOTHING`);
+    console.log('✅ Tables ready and verified');
   } catch (err) { console.error('❌ DB Error', err); }
 }
 upgradeDB();
@@ -114,7 +118,6 @@ app.post('/api/send-otp', async (req, res) => {
   const { phone } = req.body;
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   try {
-    await pool.query(`CREATE TABLE IF NOT EXISTS otps (phone VARCHAR(20) PRIMARY KEY, code VARCHAR(10));`);
     await pool.query(`INSERT INTO otps (phone, code) VALUES ($1, $2) ON CONFLICT (phone) DO UPDATE SET code = $2`, [phone, otp]);
     res.json({ success: true, otp: otp }); 
   } catch (err) { res.status(500).json({ error: err.message }); }
@@ -160,7 +163,7 @@ app.put('/api/orders/:id/status', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API پیک‌ها (ویرایش و حذف) ---
+// --- API پیک‌ها ---
 app.get('/api/couriers', async (req, res) => {
   try { const result = await pool.query('SELECT id, username, name FROM couriers'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -171,12 +174,12 @@ app.post('/api/couriers', async (req, res) => {
     const hashedPass = await bcrypt.hash(pass, 10);
     await pool.query('INSERT INTO couriers (username, pass, name) VALUES ($1, $2, $3)', [username, hashedPass, name]);
     res.json({ success: true });
-  } catch (err) { res.status(500).json({ error: 'نام کاربری تکراری است' }); }
+  } catch (err) { res.status(500).json({ error: 'خطا در ذخیره پیک: ' + err.message }); }
 });
 app.put('/api/couriers/:id', async (req, res) => {
   const { username, pass, name } = req.body;
   try {
-    if (pass) {
+    if (pass && pass.trim() !== '') {
       const hashedPass = await bcrypt.hash(pass, 10);
       await pool.query('UPDATE couriers SET username = $1, name = $2, pass = $3 WHERE id = $4', [username, name, hashedPass, req.params.id]);
     } else {
@@ -207,7 +210,7 @@ app.delete('/api/coupons/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API تنظیمات (هزینه ارسال) ---
+// --- API تنظیمات ---
 app.get('/api/settings', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM settings'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
