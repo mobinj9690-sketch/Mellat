@@ -40,7 +40,8 @@
   .products{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:40px}
   .product{background:#fff; border:1px solid var(--line); border-radius:16px; padding:15px; transition:0.2s; position:relative;}
   .product:hover{box-shadow:0 4px 15px rgba(0,0,0,0.05);}
-  .product .pic{height:120px;background:#f1f7f0;border-radius:12px;display:grid;place-items:center;font-size:60px; margin-bottom:12px;}
+  .product .pic{height:120px;background:#f1f7f0;border-radius:12px;display:grid;place-items:center;font-size:60px; margin-bottom:12px; overflow:hidden;}
+  .product .pic img{width:100%; height:100%; object-fit:cover;}
   .product h3{font-size:14px;margin:0 0 5px; font-weight:bold;}
   .product .muted{font-size:11px;color:var(--muted)}
   .product-foot{display:flex;align-items:center;justify-content:space-between;margin-top:15px}
@@ -65,7 +66,8 @@
   .cart-item{display:flex; align-items:center; justify-content:space-between; padding:15px 0; border-bottom:1px solid var(--line);}
   .cart-item:last-child{border:0; padding-bottom:0;}
   .cart-info{display:flex; align-items:center; gap:15px;}
-  .cart-img{width:50px; height:50px; background:#f1f7f0; border-radius:10px; display:grid; place-items:center; font-size:28px;}
+  .cart-img{width:50px; height:50px; background:#f1f7f0; border-radius:10px; display:grid; place-items:center; font-size:28px; overflow:hidden;}
+  .cart-img img{width:100%; height:100%; object-fit:cover;}
   .qty-controls{display:flex; align-items:center; gap:10px; background:#f7faf6; border:1px solid var(--line); border-radius:8px; padding:5px 10px;}
   .qty-controls button{background:transparent; font-size:18px; color:var(--g); width:24px; text-align:center;}
   .qty-controls span{font-weight:bold; width:20px; text-align:center;}
@@ -77,7 +79,7 @@
   /* فرم‌ها */
   .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:15px;}
   .form-grid .full{grid-column:1/-1;}
-  .field{display:flex; flex-direction:column; gap:8px;}
+  .field{display:flex; flex-direction:column; gap:8px; margin-bottom:15px;}
   .field label{font-size:12px; font-weight:bold; color:#555;}
   .field input, .field textarea{padding:12px; border:1px solid var(--line); border-radius:10px; background:#f7faf6; width:100%;}
   .field input:focus, .field textarea:focus{border-color:var(--g); background:#fff;}
@@ -103,6 +105,12 @@
   .step-title{font-size:11px; color:var(--muted); font-weight:bold;}
   .step.done .step-title{color:var(--g);}
 
+  /* فوتر */
+  footer{background:#fff; border-top:1px solid var(--line); padding:40px 0 20px; margin-top:40px;}
+  .footer-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:30px;}
+  .footer-title{font-weight:bold; color:var(--g); margin-bottom:15px; font-size:16px;}
+  .footer-text{font-size:13px; color:#555; line-height:2;}
+  
   .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#203027; color:#fff; padding:12px 24px; border-radius:30px; font-size:13px; z-index:2000; opacity:0; transition:0.3s;}
   .toast.show{opacity:1;}
 
@@ -120,6 +128,7 @@
     .status-timeline::before{display:none;}
     .step.done::before{display:none;}
     .step-icon{margin:0;}
+    .footer-grid{grid-template-columns:1fr;}
   }
 </style>
 </head>
@@ -136,7 +145,6 @@
       </div>
 
       <div class="header-actions">
-        <!-- دکمه ورود / پروفایل -->
         <div id="authBtnContainer">
           <button class="btn soft" onclick="openLogin()">ورود / ثبت‌نام</button>
         </div>
@@ -164,7 +172,34 @@
   <div class="products" id="products"></div>
 </main>
 
-<!-- مودال عمومی -->
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-title">هایپرمارکت ملت</div>
+        <p class="footer-text">خرید آسان محصولات روزانه و ثبت سفارش آنلاین با ارسال سریع به درب منزل. کیفیت و تازگی تضمینی.</p>
+      </div>
+      <div>
+        <div class="footer-title">تماس با ما</div>
+        <p class="footer-text">
+          📞 تلفن پشتیبانی: ۰۲۱-۱۲۳۴۵۶۷۸<br>
+          📱 واتساپ: ۰۹۱۲۳۴۵۶۷۸۹<br>
+          📧 ایمیل: info@mellatmarket.ir
+        </p>
+      </div>
+      <div>
+        <div class="footer-title">آدرس ما</div>
+        <p class="footer-text">
+          تهران، خیابان ولیعصر، بالاتر از پارک ساعی، پلاک ۱۲۳۴، ساختمان ملت، طبقه اول
+        </p>
+      </div>
+    </div>
+    <div style="text-align:center; font-size:12px; color:#888; margin-top:30px; border-top:1px solid #eee; padding-top:20px;">
+      © تمامی حقوق برای هایپرمارکت ملت محفوظ است.
+    </div>
+  </div>
+</footer>
+
 <div class="modal-overlay" id="mainModal">
   <div class="modal">
     <div class="modal-header">
@@ -178,31 +213,17 @@
 <div id="toast" class="toast">پیام</div>
 
 <script>
-// ===== داده‌ها =====
-const initialProducts=[
-  {id:1,name:'سیب قرمز',cat:'میوه و سبزی',price:65000,stock:24,emoji:'🍎'},
-  {id:2,name:'شیر تازه',cat:'لبنیات',price:42000,stock:18,emoji:'🥛'},
-  {id:3,name:'نان تازه',cat:'نان و غلات',price:18000,stock:30,emoji:'🥖'},
-  {id:4,name:'گوجه فرنگی',cat:'میوه و سبزی',price:38000,stock:20,emoji:'🍅'},
-  {id:5,name:'آب پرتقال',cat:'نوشیدنی',price:55000,stock:12,emoji:'🧃'},
-  {id:6,name:'پنیر',cat:'لبنیات',price:72000,stock:15,emoji:'🧀'},
-  {id:7,name:'بیسکویت',cat:'تنقلات',price:29000,stock:25,emoji:'🍪'},
-  {id:8,name:'برنج ایرانی',cat:'نان و غلات',price:89000,stock:40,emoji:'🍚'}
-];
-const categories=['میوه و سبزی','لبنیات','نان و غلات','نوشیدنی','تنقلات'];
+// ===== تنظیمات اتصال به سرور =====
+const API_URL = 'https://mellat-back.gerdoo.app';
 
-// ===== وضعیت =====
-let products = JSON.parse(localStorage.getItem('mellat_products')||'null') || initialProducts;
-let cart = JSON.parse(localStorage.getItem('mellat_cart')||'{}');
-let orders = JSON.parse(localStorage.getItem('mellat_orders')||'[]');
+// ===== داده‌های موقت =====
+let products = [];
+let cart = JSON.parse(localStorage.getItem('mellat_cart') || '{}');
 let activeCategory = 'همه';
 let currentStep = 1;
 
 const fa = n => Number(n||0).toLocaleString('fa-IR');
-const save = () => {
-  localStorage.setItem('mellat_cart', JSON.stringify(cart));
-  localStorage.setItem('mellat_orders', JSON.stringify(orders));
-};
+const saveCart = () => localStorage.setItem('mellat_cart', JSON.stringify(cart));
 
 // ===== توست =====
 function toast(msg) {
@@ -222,21 +243,39 @@ function closeModal() {
   document.getElementById('mainModal').classList.remove('open');
 }
 
-// ===== محصولات =====
+// ===== محصولات (دریافت از سرور) =====
+async function fetchProducts() {
+  try {
+    const res = await fetch(API_URL + '/api/products');
+    if(!res.ok) throw new Error('خطا در دریافت محصولات');
+    products = await res.json();
+    renderProducts();
+  } catch (err) {
+    toast('خطا در اتصال به سرور. لطفاً اینترنت را بررسی کنید.');
+    console.error(err);
+  }
+}
+
 function renderCats(){
+  const categories = ['میوه و سبزی','لبنیات','نان و غلات','نوشیدنی','تنقلات'];
   let all = ['همه', ...categories];
   const icons = ['🛍️','🥬','🥛','🥖','🧃','🍪'];
   document.getElementById('cats').innerHTML = all.map((c,i) => 
     `<div class="cat ${activeCategory===c?'active':''}" onclick="setCategory('${c}')"><span>${icons[i]}</span>${c}</div>`
   ).join('');
 }
+
 function setCategory(c){ activeCategory=c; renderCats(); renderProducts(); }
+
 function renderProducts(){
   let q = document.getElementById('search')?.value || '';
   let list = products.filter(p => (activeCategory==='همه' || p.cat===activeCategory) && p.name.includes(q));
+  
   document.getElementById('products').innerHTML = list.map(p => `
     <article class="product">
-      <div class="pic">${p.emoji}</div>
+      <div class="pic">
+        ${p.image ? `<img src="${p.image}" alt="${p.name}">` : '📦'}
+      </div>
       <h3>${p.name}</h3>
       <div class="muted">موجودی: ${fa(p.stock)} عدد</div>
       <div class="product-foot">
@@ -252,22 +291,25 @@ function updateCartBadge(){
   let n = Object.values(cart).reduce((a,b) => a+b, 0);
   document.getElementById('cartCount').textContent = fa(n);
 }
+
 function addToCart(id){
-  let p = products.find(x => x.id===id);
+  let p = products.find(x => x.id==id);
   if(p && p.stock > (cart[id]||0)){
     cart[id] = (cart[id]||0) + 1;
-    updateCartBadge(); save();
+    updateCartBadge(); saveCart();
     toast('به سبد خرید اضافه شد.');
   } else toast('موجودی کافی نیست.');
 }
+
 function changeQty(id, delta){
-  let p = products.find(x => x.id===id);
+  let p = products.find(x => x.id==id);
   let newQty = (cart[id]||0) + delta;
   if(newQty <= 0) delete cart[id];
   else if(newQty <= p.stock) cart[id] = newQty;
   else return toast('بیشتر از موجودی امکان‌پذیر نیست.');
-  updateCartBadge(); save(); renderCartStep();
+  updateCartBadge(); saveCart(); renderCartStep();
 }
+
 function getCartTotal(){
   return Object.entries(cart).reduce((sum, [id, qty]) => {
     let p = products.find(x => x.id == id);
@@ -295,7 +337,8 @@ function renderCartStep(){
       let p = products.find(x => x.id == id);
       if(!p) return '';
       return `<div class="cart-item">
-          <div class="cart-info"><div class="cart-img">${p.emoji}</div>
+          <div class="cart-info">
+            <div class="cart-img">${p.image ? `<img src="${p.image}">` : '📦'}</div>
             <div><b style="font-size:13px">${p.name}</b><div class="muted">${fa(p.price)} تومان</div></div>
           </div>
           <div style="display:flex; align-items:center; gap:15px;">
@@ -392,90 +435,90 @@ function saveAddressAndNext() {
   currentStep = 3; renderCartStep();
 }
 
-// ثبت نهایی سفارش
-function submitOrder() {
+async function submitOrder() {
   let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
   if(!user) { closeModal(); return toast('برای ثبت سفارش ابتدا وارد شوید.'); }
   
   let total = getCartTotal() + 35000;
-  let newOrder = {
-    id: 'MLT-' + Math.floor(Math.random()*90000 + 10000),
+  let orderData = {
     user: user.phone,
-    date: new Date().toLocaleDateString('fa-IR'),
-    time: selectedTime || 'ظهر',
-    address: selectedAddress,
+    name: user.name,
     total: total,
+    address: selectedAddress,
+    time: selectedTime,
     items: Object.entries(cart).map(([id, qty]) => {
       let p = products.find(x => x.id == id);
       return { name: p.name, qty, price: p.price };
-    }),
-    status: 1 // 1: در حال پردازش, 2: در حال بسته‌بندی, 3: ارسال شده, 4: تحویل شده
+    })
   };
 
-  orders.unshift(newOrder);
-  
-  // کم کردن موجودی
-  Object.entries(cart).forEach(([id, qty]) => {
-    let p = products.find(x => x.id == id);
-    if(p) p.stock -= qty;
-  });
-
-  cart = {}; 
-  save(); updateCartBadge(); renderProducts();
-  
-  showOrderSuccess(newOrder.id);
+  try {
+    const res = await fetch(API_URL + '/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderData)
+    });
+    
+    if(res.ok) {
+      cart = {}; saveCart(); updateCartBadge();
+      openModal('سفارش ثبت شد', `
+        <div style="text-align:center; padding:40px 20px;">
+          <div style="font-size:60px; color:#17543b; margin-bottom:20px;">✅</div>
+          <h2 style="color:#17543b; margin:0 0 10px;">سفارش شما با موفقیت ثبت شد!</h2>
+          <p class="muted" style="margin-bottom:30px;">کد پیگیری از طریق پنل پشتیبانی به شما اعلام می‌شود.</p>
+          <button class="btn" style="width:100%;" onclick="showMyOrders()">مشاهده سفارشات</button>
+        </div>
+      `);
+    } else {
+      toast('خطا در ثبت سفارش.');
+    }
+  } catch(err) {
+    toast('خطا در اتصال به سرور.');
+  }
 }
 
-function showOrderSuccess(orderId) {
-  openModal('سفارش ثبت شد', `
-    <div style="text-align:center; padding:40px 20px;">
-      <div style="font-size:60px; color:#17543b; margin-bottom:20px;">✅</div>
-      <h2 style="color:#17543b; margin:0 0 10px;">سفارش شما با موفقیت ثبت شد!</h2>
-      <p class="muted" style="margin-bottom:30px;">کد پیگیری سفارش شما: <b>${orderId}</b></p>
-      <button class="btn" style="width:100%;" onclick="showMyOrders()">مشاهده و پیگیری سفارش</button>
-    </div>
-  `);
-}
-
-// ===== پیگیری سفارشات =====
-function showMyOrders() {
+// ===== اعلان‌ها و پیگیری =====
+async function showMyOrders() {
   let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
   if(!user) return toast('ابتدا وارد شوید.');
-  
-  let myOrders = orders.filter(o => o.user === user.phone);
-  let html = myOrders.map(o => {
-    let steps = ['در حال پردازش', 'در حال بسته‌بندی', 'ارسال شده', 'تحویل داده شد'];
-    let timeline = steps.map((s, idx) => 
-      `<div class="step ${o.status > idx ? 'done' : ''}">
-         <div class="step-icon">${o.status > idx ? '✓' : (idx+1)}</div>
-         <div class="step-title">${s}</div>
-       </div>`
-    ).join('');
 
-    return `
-      <div class="order-card">
-        <div class="order-header">
-          <div><b>کد سفارش: ${o.id}</b></div>
-          <span class="tag" style="background:#eaf3ec; color:#17543b; padding:4px 10px; border-radius:20px; font-size:11px;">${o.date}</span>
-        </div>
-        <div class="order-body">
-          <div class="summary-row"><span>مبلغ کل:</span><b>${fa(o.total)} تومان</b></div>
-          <div class="summary-row"><span>آدرس:</span><span style="font-size:11px">${o.address}</span></div>
-          
-          <div class="status-timeline" style="margin-top:30px;">${timeline}</div>
-          
-          <div style="margin-top:20px; border-top:1px solid #eee; padding-top:15px;">
-            ${o.items.map(i => `<div class="summary-row"><span>${i.name} ×${i.qty}</span><span>${fa(i.price * i.qty)}</span></div>`).join('')}
+  try {
+    const res = await fetch(API_URL + '/api/orders?user=' + user.phone);
+    let myOrders = await res.json();
+
+    let html = myOrders.map(o => {
+      let steps = ['در حال پردازش', 'در حال بسته‌بندی', 'ارسال شده', 'تحویل داده شد'];
+      let timeline = steps.map((s, idx) => 
+        `<div class="step ${o.status > idx ? 'done' : ''}">
+           <div class="step-icon">${o.status > idx ? '✓' : (idx+1)}</div>
+           <div class="step-title">${s}</div>
+         </div>`
+      ).join('');
+
+      return `
+        <div class="order-card">
+          <div class="order-header">
+            <div><b>کد سفارش: ${o.id}</b></div>
+            <span class="tag" style="background:#eaf3ec; color:#17543b; padding:4px 10px; border-radius:20px; font-size:11px;">${o.date}</span>
+          </div>
+          <div class="order-body">
+            <div class="summary-row"><span>مبلغ کل:</span><b>${fa(o.total)} تومان</b></div>
+            <div class="status-timeline" style="margin-top:30px;">${timeline}</div>
           </div>
         </div>
-      </div>
-    `;
-  }).join('');
-  
-  openModal('سفارش‌های من', html || '<p style="text-align:center; padding:30px;">هنوز سفارشی ثبت نکرده‌اید.</p>');
+      `;
+    }).join('');
+    
+    openModal('سفارش‌های من', html || '<p style="text-align:center; padding:30px;">هنوز سفارشی ثبت نکرده‌اید.</p>');
+  } catch(err) {
+    toast('خطا در دریافت سفارشات.');
+  }
 }
 
 // ===== احراز هویت =====
+let generatedOTP = '';
+let tempUserPhone = '';
+
 function checkLoginState() {
   let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
   const container = document.getElementById('authBtnContainer');
@@ -492,7 +535,7 @@ function checkLoginState() {
 }
 
 function logout() {
-  if(confirm('آیا می‌خواهید از حساب خود خارج شوید؟')) {
+  if(confirm('خارج می‌شوید؟')) {
     localStorage.removeItem('mellat_currentUser');
     checkLoginState();
     toast('خارج شدید.');
@@ -506,20 +549,41 @@ function openLogin(){
         <button class="btn" id="tabLogin" style="flex:1" onclick="switchAuthTab('login')">ورود</button>
         <button class="btn soft" id="tabRegister" style="flex:1" onclick="switchAuthTab('register')">ثبت‌نام</button>
       </div>
-      <div id="authForm">
-        <div class="field" style="margin-bottom:15px;" id="nameField">
+
+      <div id="formLoginPass">
+        <div class="field" style="margin-bottom:15px;">
+          <label>شماره موبایل</label>
+          <input type="tel" id="loginPhone" placeholder="09123456789" style="direction:ltr; text-align:left;">
+        </div>
+        <div class="field" style="margin-bottom:15px;">
+          <label>رمز عبور</label>
+          <input type="password" id="loginPassword" placeholder="••••••••">
+        </div>
+        <button class="btn" style="width:100%;" onclick="loginWithPassword()">ورود</button>
+      </div>
+
+      <div id="formRegisterOtp" style="display:none;">
+        <div class="field" style="margin-bottom:15px;">
           <label>نام و نام خانوادگی</label>
-          <input type="text" id="authName" placeholder="مثلاً علی رضایی" style="display:none;">
+          <input type="text" id="regName" placeholder="مثلاً علی رضایی">
         </div>
         <div class="field" style="margin-bottom:15px;">
           <label>شماره موبایل</label>
-          <input type="tel" id="authPhone" placeholder="09123456789" style="direction:ltr; text-align:left;">
+          <input type="tel" id="regPhone" placeholder="09123456789" style="direction:ltr; text-align:left;">
         </div>
-        <div class="field" style="margin-bottom:20px;">
-          <label>رمز عبور</label>
-          <input type="password" id="authPass" placeholder="••••••••">
+        <button class="btn" style="width:100%;" onclick="sendOTP()">دریافت کد تایید</button>
+        
+        <div id="otpSection" style="display:none; margin-top:20px; border-top:1px solid #eee; padding-top:20px;">
+          <div class="field" style="margin-bottom:15px;">
+            <label>کد ۶ رقمی ارسال شده</label>
+            <input type="text" id="otpCode" placeholder="123456" style="direction:ltr; text-align:center; letter-spacing:5px; font-size:20px;">
+          </div>
+          <div class="field" style="margin-bottom:15px;">
+            <label>تعیین رمز عبور</label>
+            <input type="password" id="regPassword" placeholder="••••••••">
+          </div>
+          <button class="btn soft" style="width:100%; margin-bottom:10px;" onclick="verifyOTP()">تایید کد و ثبت‌نام</button>
         </div>
-        <button class="btn" style="width:100%;" onclick="submitAuth()">تایید و ورود</button>
       </div>
     </div>
   `);
@@ -529,60 +593,101 @@ function openLogin(){
 function switchAuthTab(type) {
   document.getElementById('tabLogin').className = type === 'login' ? 'btn' : 'btn soft';
   document.getElementById('tabRegister').className = type === 'register' ? 'btn' : 'btn soft';
-  document.getElementById('authName').style.display = type === 'register' ? 'block' : 'none';
-  window.authMode = type;
+  document.getElementById('formLoginPass').style.display = type === 'login' ? 'block' : 'none';
+  document.getElementById('formRegisterOtp').style.display = type === 'register' ? 'block' : 'none';
 }
 
-function submitAuth() {
-  const phone = document.getElementById('authPhone').value.trim();
-  const pass = document.getElementById('authPass').value;
-  const nameInput = document.getElementById('authName');
-  
+async function sendOTP() {
+  let phone = document.getElementById('regPhone').value.trim();
   if (phone.length < 10) return toast('شماره موبایل معتبر نیست.');
-  if (pass.length < 4) return toast('رمز عبور باید حداقل ۴ کاراکتر باشد.');
+  tempUserPhone = phone;
   
-  let users = JSON.parse(localStorage.getItem('mellat_users') || '[]');
-  
-  if (window.authMode === 'register') {
-    if(!nameInput.value.trim()) return toast('لطفاً نام خود را وارد کنید.');
-    if (users.find(u => u.phone === phone)) return toast('این شماره قبلاً ثبت‌نام کرده است.');
-    users.push({ phone, pass, name: nameInput.value.trim() });
-    localStorage.setItem('mellat_users', JSON.stringify(users));
-    localStorage.setItem('mellat_currentUser', JSON.stringify({ phone, name: nameInput.value.trim() }));
-    toast('ثبت‌نام با موفقیت انجام شد!');
-  } else {
-    let user = users.find(u => u.phone === phone && u.pass === pass);
-    if (!user) return toast('شماره یا رمز عبور اشتباه است.');
-    localStorage.setItem('mellat_currentUser', JSON.stringify(user));
-    toast('خوش آمدید ' + user.name);
+  try {
+    // درخواست به سرور برای تولید OTP
+    const res = await fetch(API_URL + '/api/send-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone })
+    });
+    
+    let data = await res.json();
+    if(res.ok) {
+      generatedOTP = data.otp; // در واقعیت این کد پیامک می‌شود، اینجا شبیه‌سازی شده
+      alert(`📱 کد تایید شما: ${generatedOTP}\n(در نسخه واقعی پیامک می‌شود)`);
+      document.getElementById('otpSection').style.display = 'block';
+    } else {
+      toast(data.error || 'خطا در ارسال کد.');
+    }
+  } catch (err) {
+    toast('خطا در اتصال به سرور.');
   }
+}
+
+async function verifyOTP() {
+  let enteredCode = document.getElementById('otpCode').value.trim();
+  let name = document.getElementById('regName').value.trim();
+  let pass = document.getElementById('regPassword').value;
   
-  closeModal();
-  checkLoginState();
+  if(enteredCode !== generatedOTP) return toast('کد وارد شده صحیح نیست!');
+  if(!name) return toast('لطفاً نام خود را وارد کنید.');
+  if(!pass || pass.length < 4) return toast('رمز عبور باید حداقل ۴ کاراکتر باشد.');
+  
+  try {
+    const res = await fetch(API_URL + '/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: tempUserPhone, name: name, pass: pass })
+    });
+    
+    if(res.ok) {
+      localStorage.setItem('mellat_currentUser', JSON.stringify({ phone: tempUserPhone, name: name }));
+      toast('ثبت‌نام با موفقیت انجام شد!');
+      closeModal();
+      checkLoginState();
+    } else {
+      let err = await res.json();
+      toast(err.error || 'خطا در ثبت‌نام.');
+    }
+  } catch (err) {
+    toast('خطا در اتصال به سرور.');
+  }
+}
+
+async function loginWithPassword() {
+  let phone = document.getElementById('loginPhone').value.trim();
+  let pass = document.getElementById('loginPassword').value;
+  
+  if(!phone || !pass) return toast('لطفاً شماره و رمز را وارد کنید.');
+  
+  try {
+    const res = await fetch(API_URL + '/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, pass })
+    });
+    
+    if(res.ok) {
+      let user = await res.json();
+      localStorage.setItem('mellat_currentUser', JSON.stringify(user));
+      toast('خوش آمدید ' + user.name);
+      closeModal();
+      checkLoginState();
+    } else {
+      let err = await res.json();
+      toast(err.error || 'شماره یا رمز اشتباه است.');
+    }
+  } catch (err) {
+    toast('خطا در اتصال به سرور.');
+  }
 }
 
 // ===== اجرای اولیه =====
-renderCats();
-renderProducts(function renderProducts(){
-  let q = document.getElementById('search')?.value || '';
-  let list = products.filter(p => (activeCategory==='همه' || p.cat===activeCategory) && p.name.includes(q));
-  
-  document.getElementById('products').innerHTML = list.map(p => `
-    <article class="product">
-      <div class="pic">
-        ${p.image ? `<img src="${p.image}" style="width:100%; height:100%; object-fit:cover; border-radius:12px;">` : (p.emoji || '📦')}
-      </div>
-      <h3>${p.name}</h3>
-      <div class="muted">موجودی: ${fa(p.stock)} عدد</div>
-      <div class="product-foot">
-        <span class="price">${fa(p.price)} <span style="font-size:11px; font-weight:normal">تومان</span></span>
-        <button class="add-btn" onclick="addToCart(${p.id})">+</button>
-      </div>
-    </article>
-  `).join('') || '<p class="muted">محصولی یافت نشد.</p>';
+document.addEventListener('DOMContentLoaded', () => {
+  fetchProducts();
+  renderCats();
+  updateCartBadge();
+  checkLoginState();
 });
-updateCartBadge();
-checkLoginState();
 </script>
 </body>
-</html
+</html>
