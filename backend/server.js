@@ -2,20 +2,22 @@ const express = require('express');
 const { Pool } = require('pg');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+
 const app = express();
 
 // --- تنظیمات امنیتی ---
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: false, // برای اینکه عکس‌ها لود شوند
+}));
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
 // محدودیت درخواست برای جلوگیری از حملات
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 دقیقه
-  max: 100 // حداکثر 100 درخواست در 15 دقیقه
+  max: 200 // حداکثر 200 درخواست در 15 دقیقه
 });
 app.use(limiter);
 
@@ -55,7 +57,11 @@ async function initDB() {
 }
 initDB();
 
-// --- API تست ---
+// --- مسیر تست اصلی ---
+app.get('/', (req, res) => {
+  res.send('به API هایپرمارکت ملت خوش آمدید. سرور فعال است.');
+});
+
 app.get('/api/test', (req, res) => {
   res.json({ message: 'Backend is working perfectly!' });
 });
@@ -105,7 +111,7 @@ app.delete('/api/categories/:id', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API مشتریان (برای ادمین) ---
+// --- API مشتریان ---
 app.get('/api/customers', async (req, res) => {
   try { 
     const result = await pool.query("SELECT id, phone, name FROM users WHERE role = 'customer' ORDER BY id DESC"); 
@@ -113,18 +119,16 @@ app.get('/api/customers', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API ورود (مشتری، مدیر، پیک) ---
+// --- API ورود ---
 app.post('/api/login', async (req, res) => {
   const { user, pass, role } = req.body;
   try {
-    // ورود ادمین/توسعه‌دهنده
     if (role === 'manager' && user === 'admin' && pass === '5329301') {
       return res.json({ success: true, name: 'مدیر کل', role: 'manager' });
     }
     if (role === 'developer' && user === 'mobinj' && pass === '91173330') {
       return res.json({ success: true, name: 'توسعه‌دهنده', role: 'developer' });
     }
-    // ورود پیک
     if (role === 'courier') {
       const result = await pool.query('SELECT * FROM couriers WHERE username = $1', [user]);
       if (result.rows.length > 0) {
@@ -134,7 +138,6 @@ app.post('/api/login', async (req, res) => {
       }
       return res.status(401).json({ error: 'اطلاعات پیک اشتباه است' });
     }
-    // ورود مشتری
     const result = await pool.query('SELECT * FROM users WHERE phone = $1', [user]);
     if (result.rows.length > 0) {
       const customer = result.rows[0];
@@ -145,14 +148,13 @@ app.post('/api/login', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API ثبت‌نام مشتری (با OTP) ---
+// --- API ثبت‌نام و OTP ---
 app.post('/api/send-otp', async (req, res) => {
   const { phone } = req.body;
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   try {
     await pool.query(`INSERT INTO otps (phone, code) VALUES ($1, $2) ON CONFLICT (phone) DO UPDATE SET code = $2`, [phone, otp]);
-    // در محیط واقعی اینجا پیامک می‌شود
-    res.json({ success: true, otp: otp });
+    res.json({ success: true, otp: otp }); // در واقعیت پیامک می‌شود
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -198,12 +200,9 @@ app.put('/api/orders/:id/status', async (req, res) => {
 
 // --- API مدیریت پیک‌ها ---
 app.get('/api/couriers', async (req, res) => {
-  try { 
-    const result = await pool.query('SELECT id, username, name FROM couriers'); 
-    res.json(result.rows); 
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  try { const result = await pool.query('SELECT id, username, name FROM couriers'); res.json(result.rows); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.post('/api/couriers', async (req, res) => {
   const { username, pass, name } = req.body;
   try {
@@ -212,22 +211,16 @@ app.post('/api/couriers', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: 'نام کاربری تکراری است' }); }
 });
-
 app.delete('/api/couriers/:id', async (req, res) => {
-  try { 
-    await pool.query('DELETE FROM couriers WHERE id = $1', [req.params.id]); 
-    res.json({ success: true }); 
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  try { await pool.query('DELETE FROM couriers WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // --- API کدهای تخفیف ---
 app.get('/api/coupons', async (req, res) => {
-  try { 
-    const result = await pool.query('SELECT * FROM coupons'); 
-    res.json(result.rows); 
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  try { const result = await pool.query('SELECT * FROM coupons'); res.json(result.rows); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.post('/api/coupons', async (req, res) => {
   const { code, percent, min_buy } = req.body;
   try {
@@ -235,16 +228,13 @@ app.post('/api/coupons', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.delete('/api/coupons/:id', async (req, res) => {
-  try { 
-    await pool.query('DELETE FROM coupons WHERE id = $1', [req.params.id]); 
-    res.json({ success: true }); 
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  try { await pool.query('DELETE FROM coupons WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // --- شروع سرور ---
-const PORT = process.env.PORT || 8000;
-app.listen(PORT, () => {
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
