@@ -28,8 +28,9 @@
   
   .dashboard-body{display:flex; flex:1;}
   .sidebar{width:240px; background:#fff; border-left:1px solid var(--line); padding:20px 10px; flex-shrink:0;}
-  .nav-item{display:block; width:100%; text-align:right; padding:12px 15px; border-radius:8px; color:#555; font-weight:bold; margin-bottom:5px; background:transparent;}
+  .nav-item{display:flex; justify-content:space-between; align-items:center; width:100%; text-align:right; padding:12px 15px; border-radius:8px; color:#555; font-weight:bold; margin-bottom:5px; background:transparent;}
   .nav-item:hover, .nav-item.active{background:#eaf3ec; color:var(--g);}
+  .nav-badge{background:var(--danger); color:#fff; font-size:10px; padding:2px 6px; border-radius:10px;}
   .content{flex:1; padding:30px; overflow-y:auto;}
   
   .card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:20px;}
@@ -65,6 +66,7 @@
     .dashboard-body{flex-direction:column;}
     .sidebar{width:100%; display:flex; overflow-x:auto; padding:10px; border-left:0; border-bottom:1px solid var(--line);}
     .nav-item{white-space:nowrap; width:auto; margin-left:5px; margin-bottom:0; padding:10px 15px;}
+    .nav-badge{margin-right:5px;}
     .stats-grid{grid-template-columns:1fr 1fr;}
     .content{padding:15px;}
   }
@@ -114,7 +116,7 @@
 const API_URL = 'https://mellat-back-4dc949.gerdoo.app';
 const fa = n => Number(n||0).toLocaleString('fa-IR');
 let role = '', tempRole = '', currentUser = '';
-let products = [], orders = [], categories = [], coupons = [], customers = [], couriers = [], settings = [];
+let products = [], orders = [], categories = [], coupons = [], customers = [], couriers = [], settings = [], notifications = [];
 
 function selectRole(r) {
   tempRole = r;
@@ -139,7 +141,7 @@ async function doLogin() {
     });
     let data = await res.json();
     if(res.ok) {
-      role = tempRole; currentUser = u;
+      role = tempRole; currentUser = data.username || u; // برای پیک نام کاربری ذخیره می‌شود
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appScreen').classList.add('active');
       document.getElementById('userRoleLabel').textContent = data.name;
@@ -161,10 +163,12 @@ async function fetchData() {
     customers = await (await fetch(API_URL + '/api/customers')).json();
     couriers = await (await fetch(API_URL + '/api/couriers')).json();
     settings = await (await fetch(API_URL + '/api/settings')).json();
+    notifications = await (await fetch(API_URL + '/api/notifications?role=' + role)).json();
   } catch(err) { console.error(err); }
 }
 
 function renderSidebar() {
+  let unreadCount = notifications.filter(n => !n.read).length;
   let menu = [];
   if(role === 'manager') {
     menu = [
@@ -173,15 +177,21 @@ function renderSidebar() {
       {id:'customers', label:'👥 مشتری‌ها'},
       {id:'coupons', label:'🎟️ کدهای تخفیف'},
       {id:'couriers', label:'🛵 مدیریت پیک‌ها'},
+      {id:'notifications', label:'🔔 اعلان‌ها', badge: unreadCount},
       {id:'settings', label:'⚙️ تنظیمات'}
     ];
   } else if(role === 'courier') {
-    menu = [{id:'courier-orders', label:'🛵 سفارش‌های من'}];
+    menu = [
+      {id:'courier-orders', label:'🛵 سفارش‌های من'},
+      {id:'notifications', label:'🔔 اعلان‌ها', badge: unreadCount}
+    ];
   } else {
     menu = [{id:'dev-products', label:'📦 مدیریت محصولات'}, {id:'dev-cats', label:'📑 دسته‌بندی‌ها'}];
   }
   document.getElementById('sidebarMenu').innerHTML = menu.map((m, i) => 
-    `<button class="nav-item ${i===0?'active':''}" onclick="navigate('${m.id}', this)">${m.label}</button>`
+    `<button class="nav-item ${i===0?'active':''}" onclick="navigate('${m.id}', this)">
+      ${m.label} ${m.badge > 0 ? `<span class="nav-badge">${fa(m.badge)}</span>` : ''}
+    </button>`
   ).join('');
 }
 
@@ -194,6 +204,7 @@ function navigate(pageId, btn) {
   else if(pageId === 'customers') renderCustomers();
   else if(pageId === 'coupons') renderCoupons();
   else if(pageId === 'couriers') renderCouriers();
+  else if(pageId === 'notifications') renderNotifications();
   else if(pageId === 'settings') renderSettings();
   else if(pageId === 'courier-orders') renderCourierOrders();
   else if(pageId === 'dev-products') renderDevProducts();
@@ -212,7 +223,7 @@ function loadDashboard() {
   document.getElementById('mainContent').innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
       <h2>داشبورد مدیریت</h2>
-      <button class="btn soft" onclick="exportExcel()">📥 دانلود اکسل امروز</button>
+      <button class="btn soft" onclick="exportOrdersExcel()">📥 دانلود اکسل سفارشات امروز</button>
     </div>
     <div class="stats-grid">
       <div class="stat-box"><span>سفارشات امروز</span><b>${fa(todayOrders.length)}</b></div>
@@ -223,12 +234,15 @@ function loadDashboard() {
   `;
 }
 
-function exportExcel() {
+function exportOrdersExcel() {
   let todayStr = new Date().toLocaleDateString('fa-IR');
   let todayOrders = orders.filter(o => o.date === todayStr);
   let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
-  csvContent += "کد سفارش,نام مشتری,مبلغ,وضعیت\n";
-  todayOrders.forEach(o => { csvContent += `${o.id},${o.name},${o.total},${o.status}\n`; });
+  csvContent += "کد سفارش,نام مشتری,مبلغ,وضعیت,تاریخ\n";
+  todayOrders.forEach(o => { 
+    let statusText = ['','بررسی','بسته‌بندی','ارسال شده','تحویل داده شد'][o.status];
+    csvContent += `${o.id},${o.name},${o.total},${statusText},${o.date}\n`; 
+  });
   const link = document.createElement("a");
   link.setAttribute("href", encodeURI(csvContent));
   link.setAttribute("download", `orders_${todayStr}.csv`);
@@ -261,7 +275,6 @@ async function updateOrderStatus(id, status) {
   await fetchData(); renderAdminOrders(); alert('وضعیت تغییر کرد.');
 }
 
-// ===== مشتریان (با خروجی اکسل) =====
 function renderCustomers() {
   document.getElementById('mainContent').innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
@@ -277,12 +290,36 @@ function renderCustomers() {
 
 function exportCustomersExcel() {
   let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
-  csvContent += "کد,نام,شماره موبایل\n";
+  csvContent += "کد,نام و نام خانوادگی,شماره موبایل\n";
   customers.forEach(c => { csvContent += `${c.id},${c.name},${c.phone}\n`; });
   const link = document.createElement("a");
   link.setAttribute("href", encodeURI(csvContent));
   link.setAttribute("download", `customers.csv`);
   document.body.appendChild(link); link.click(); document.body.removeChild(link);
+}
+
+function renderNotifications() {
+  // خوانده شدن اعلان‌ها
+  fetch(API_URL + '/api/notifications/read', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ role })
+  });
+  notifications.forEach(n => n.read = true);
+  renderSidebar();
+
+  document.getElementById('mainContent').innerHTML = `
+    <h2>اعلان‌های من</h2>
+    <div class="card">
+      ${notifications.length ? notifications.map(n => `
+        <div style="padding:15px; border-bottom:1px solid #eee; ${!n.read ? 'background:#f0f7f2;' : ''}">
+          <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+            <b style="color:var(--g)">${n.title}</b>
+            <span class="muted" style="font-size:11px;">${n.date}</span>
+          </div>
+          <p style="margin:0; font-size:13px;">${n.message}</p>
+        </div>
+      `).join('') : '<p style="text-align:center; color:#888;">اعلان جدیدی ندارید.</p>'}
+    </div>
+  `;
 }
 
 function renderCoupons() {
@@ -325,7 +362,6 @@ async function deleteCoupon(id) {
   await fetchData(); renderCoupons();
 }
 
-// ===== مدیریت پیک‌ها (با ویرایش) =====
 function renderCouriers() {
   document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت پیک‌ها</h2>
@@ -356,15 +392,27 @@ function openCourierForm() {
 }
 
 async function saveCourier() {
-  await fetch(API_URL + '/api/couriers', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ 
-      name: document.getElementById('cr-name').value, 
-      username: document.getElementById('cr-user').value, 
-      pass: document.getElementById('cr-pass').value 
-    })
-  });
-  closeModal(); await fetchData(); renderCouriers();
+  let name = document.getElementById('cr-name').value.trim();
+  let username = document.getElementById('cr-user').value.trim();
+  let pass = document.getElementById('cr-pass').value.trim();
+
+  if(!name || !username || !pass) {
+    return alert('لطفاً تمام فیلدها را پر کنید.');
+  }
+
+  try {
+    let res = await fetch(API_URL + '/api/couriers', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ name, username, pass })
+    });
+    let data = await res.json();
+    if (res.ok) {
+      closeModal(); await fetchData(); renderCouriers();
+      alert('پیک با موفقیت اضافه شد.');
+    } else {
+      alert('خطا در ذخیره پیک: ' + (data.error || 'مشکل ناشناخته'));
+    }
+  } catch (err) { alert('خطا در ارتباط با سرور.'); }
 }
 
 function editCourier(id, username, name) {
@@ -397,7 +445,6 @@ async function deleteCourier(id) {
   await fetchData(); renderCouriers();
 }
 
-// ===== تنظیمات (هزینه ارسال) =====
 function renderSettings() {
   let deliveryCost = settings.find(s => s.key === 'delivery_cost')?.value || '35000';
   document.getElementById('mainContent').innerHTML = `
