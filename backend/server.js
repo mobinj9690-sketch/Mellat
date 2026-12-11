@@ -14,10 +14,10 @@ app.use(helmet({
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-// محدودیت درخواست برای جلوگیری از حملات
+// محدودیت درخواست
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 دقیقه
-  max: 200 // حداکثر 200 درخواست در 15 دقیقه
+  windowMs: 15 * 60 * 1000, 
+  max: 300 
 });
 app.use(limiter);
 
@@ -41,7 +41,7 @@ async function initDB() {
       CREATE TABLE IF NOT EXISTS settings (key VARCHAR(50) PRIMARY KEY, value TEXT);
     `);
     
-    // ساخت ادمین پیش‌فرض اگر وجود ندارد
+    // ساخت ادمین پیش‌فرض
     const adminCheck = await pool.query("SELECT * FROM users WHERE phone = 'admin'");
     if (adminCheck.rows.length === 0) {
       const hashedPass = await bcrypt.hash('5329301', 10);
@@ -57,23 +57,16 @@ async function initDB() {
 }
 initDB();
 
-// --- مسیر تست اصلی ---
-app.get('/', (req, res) => {
-  res.send('به API هایپرمارکت ملت خوش آمدید. سرور فعال است.');
-});
-
+// --- مسیر تست ---
 app.get('/api/test', (req, res) => {
   res.json({ message: 'Backend is working perfectly!' });
 });
 
 // --- API محصولات ---
 app.get('/api/products', async (req, res) => {
-  try { 
-    const result = await pool.query('SELECT * FROM products'); 
-    res.json(result.rows); 
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  try { const result = await pool.query('SELECT * FROM products'); res.json(result.rows); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.post('/api/products', async (req, res) => {
   const { name, cat, price, stock, image } = req.body;
   try {
@@ -81,34 +74,23 @@ app.post('/api/products', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.delete('/api/products/:id', async (req, res) => {
-  try { 
-    await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]); 
-    res.json({ success: true }); 
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  try { await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // --- API دسته‌بندی‌ها ---
 app.get('/api/categories', async (req, res) => {
-  try { 
-    const result = await pool.query('SELECT * FROM categories'); 
-    res.json(result.rows); 
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  try { const result = await pool.query('SELECT * FROM categories'); res.json(result.rows); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.post('/api/categories', async (req, res) => {
-  try { 
-    await pool.query('INSERT INTO categories (name) VALUES ($1)', [req.body.name]); 
-    res.json({ success: true }); 
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  try { await pool.query('INSERT INTO categories (name) VALUES ($1)', [req.body.name]); res.json({ success: true }); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.delete('/api/categories/:id', async (req, res) => {
-  try { 
-    await pool.query('DELETE FROM categories WHERE id = $1', [req.params.id]); 
-    res.json({ success: true }); 
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  try { await pool.query('DELETE FROM categories WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // --- API مشتریان ---
@@ -119,16 +101,18 @@ app.get('/api/customers', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API ورود ---
+// --- API ورود (مشتری، مدیر، پیک) ---
 app.post('/api/login', async (req, res) => {
   const { user, pass, role } = req.body;
   try {
+    // ورود ادمین/توسعه‌دهنده
     if (role === 'manager' && user === 'admin' && pass === '5329301') {
       return res.json({ success: true, name: 'مدیر کل', role: 'manager' });
     }
     if (role === 'developer' && user === 'mobinj' && pass === '91173330') {
       return res.json({ success: true, name: 'توسعه‌دهنده', role: 'developer' });
     }
+    // ورود پیک
     if (role === 'courier') {
       const result = await pool.query('SELECT * FROM couriers WHERE username = $1', [user]);
       if (result.rows.length > 0) {
@@ -138,6 +122,7 @@ app.post('/api/login', async (req, res) => {
       }
       return res.status(401).json({ error: 'اطلاعات پیک اشتباه است' });
     }
+    // ورود مشتری
     const result = await pool.query('SELECT * FROM users WHERE phone = $1', [user]);
     if (result.rows.length > 0) {
       const customer = result.rows[0];
@@ -148,13 +133,13 @@ app.post('/api/login', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API ثبت‌نام و OTP ---
+// --- API ثبت‌نام و OTP (با قابلیت آپدیت) ---
 app.post('/api/send-otp', async (req, res) => {
   const { phone } = req.body;
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   try {
     await pool.query(`INSERT INTO otps (phone, code) VALUES ($1, $2) ON CONFLICT (phone) DO UPDATE SET code = $2`, [phone, otp]);
-    res.json({ success: true, otp: otp }); // در واقعیت پیامک می‌شود
+    res.json({ success: true, otp: otp }); 
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -162,9 +147,22 @@ app.post('/api/register', async (req, res) => {
   const { phone, name, pass } = req.body;
   try {
     const hashedPass = await bcrypt.hash(pass, 10);
-    await pool.query("INSERT INTO users (phone, name, pass, role) VALUES ($1, $2, $3, 'customer')", [phone, name, hashedPass]);
+    
+    // بررسی اینکه آیا کاربر قبلاً وجود دارد یا خیر
+    const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    
+    if (checkUser.rows.length > 0) {
+      // اگر بود، اطلاعاتش را آپدیت کن (رمز و نام)
+      await pool.query('UPDATE users SET name = $1, pass = $2 WHERE phone = $3', [name, hashedPass, phone]);
+    } else {
+      // اگر نبود، ثبت‌نام جدید
+      await pool.query("INSERT INTO users (phone, name, pass, role) VALUES ($1, $2, $3, 'customer')", [phone, name, hashedPass]);
+    }
+    
     res.json({ success: true });
-  } catch (err) { res.status(500).json({ error: 'این شماره قبلاً ثبت‌نام کرده است' }); }
+  } catch (err) { 
+    res.status(500).json({ error: 'خطا در ثبت‌نام: ' + err.message }); 
+  }
 });
 
 // --- API سفارشات ---
