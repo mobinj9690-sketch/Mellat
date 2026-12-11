@@ -113,7 +113,7 @@
 </div>
 
 <script>
-const API_URL = 'https://mellat-back-4dc949.gerdoo.app';
+const API_URL = 'https://mellat-back-51f107.gerdoo.app';
 const fa = n => Number(n||0).toLocaleString('fa-IR');
 let role = '', tempRole = '', currentUser = '';
 let products = [], orders = [], categories = [], coupons = [], customers = [], couriers = [], settings = [], notifications = [];
@@ -141,7 +141,7 @@ async function doLogin() {
     });
     let data = await res.json();
     if(res.ok) {
-      role = tempRole; currentUser = data.username || u; // برای پیک نام کاربری ذخیره می‌شود
+      role = tempRole; currentUser = data.username || u;
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appScreen').classList.add('active');
       document.getElementById('userRoleLabel').textContent = data.name;
@@ -299,7 +299,6 @@ function exportCustomersExcel() {
 }
 
 function renderNotifications() {
-  // خوانده شدن اعلان‌ها
   fetch(API_URL + '/api/notifications/read', {
     method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ role })
   });
