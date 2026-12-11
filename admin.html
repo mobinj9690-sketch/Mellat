@@ -12,26 +12,22 @@
   button,input,select,textarea{font:inherit}button{cursor:pointer;border:0} 
   a{text-decoration:none; color:inherit;}
   .wrap{max-width:1100px;margin:auto;padding:0 18px}
-
   .login-screen{display:grid; place-items:center; min-height:100vh; background:var(--bg); padding:20px;}
   .login-box{background:#fff; padding:40px; border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,0.05); text-align:center; width:100%; max-width:400px;}
   .role-btn{display:flex; align-items:center; gap:15px; background:#f7faf6; border:1px solid var(--line); padding:15px 20px; border-radius:12px; margin-bottom:15px; width:100%; text-align:right; font-weight:bold; transition:0.2s;}
   .role-btn:hover{border-color:var(--g); background:#eaf3ec;}
   .role-btn .ico{font-size:24px;}
-  
   .app-screen{display:none; min-height:100vh;}
   .app-screen.active{display:flex; flex-direction:column;}
   header{background:#fff; border-bottom:1px solid var(--line);}
   .bar{display:flex; justify-content:space-between; align-items:center; height:70px;}
   .brand{font-weight:900; font-size:20px; color:var(--g); display:flex; align-items:center; gap:10px;}
   .brand-logo{background:var(--g); color:#fff; width:36px; height:36px; display:grid; place-items:center; border-radius:8px; font-size:20px;}
-  
   .dashboard-body{display:flex; flex:1;}
   .sidebar{width:240px; background:#fff; border-left:1px solid var(--line); padding:20px 10px; flex-shrink:0;}
-  .nav-item{display:block; width:100%; text-align:right; padding:12px 15px; border-radius:8px; color:#555; font-weight:bold; margin-bottom:5px; background:transparent; position:relative;}
+  .nav-item{display:block; width:100%; text-align:right; padding:12px 15px; border-radius:8px; color:#555; font-weight:bold; margin-bottom:5px; background:transparent;}
   .nav-item:hover, .nav-item.active{background:#eaf3ec; color:var(--g);}
   .content{flex:1; padding:30px; overflow-y:auto;}
-  
   .card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:20px;}
   .stats-grid{display:grid; grid-template-columns:repeat(4, 1fr); gap:15px; margin-bottom:20px;}
   .stat-box{background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px;}
@@ -41,26 +37,18 @@
   .btn:hover{background:var(--g2)}.btn.soft{background:#eaf3ec;color:var(--g)}
   .btn.danger{background:var(--danger); color:#fff;}
   .btn-sm{padding:6px 12px; font-size:12px;}
-  
   .tablewrap{overflow-x:auto;}
   table{width:100%; border-collapse:collapse;}
   th, td{padding:12px; text-align:right; border-bottom:1px solid var(--line); font-size:13px;}
   th{color:var(--muted); font-weight:normal;}
-  
   .modal-overlay{position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); display:none; place-items:center; z-index:1000; padding:20px;}
   .modal-overlay.open{display:grid;}
   .modal{background:#fff; width:100%; max-width:500px; border-radius:16px; padding:25px; max-height:90vh; overflow-y:auto;}
-  
   .field{display:flex; flex-direction:column; gap:8px; margin-bottom:15px;}
   .field label{font-size:12px; font-weight:bold; color:#555;}
   .field input, .field select, .field textarea{padding:10px; border:1px solid var(--line); border-radius:8px; background:#f7faf6; width:100%;}
-  
   .badge{padding:4px 10px; border-radius:20px; font-size:11px; font-weight:bold;}
-  .b-1{background:#fff3cd; color:#856404;}
-  .b-2{background:#cce5ff; color:#004085;}
-  .b-3{background:#d4edda; color:#155724;}
-  .b-4{background:#f8d7da; color:#721c24;}
-
+  .b-1{background:#fff3cd; color:#856404;} .b-2{background:#cce5ff; color:#004085;} .b-3{background:#d4edda; color:#155724;} .b-4{background:#f8d7da; color:#721c24;}
   @media(max-width:800px){
     .dashboard-body{flex-direction:column;}
     .sidebar{width:100%; display:flex; overflow-x:auto; padding:10px; border-left:0; border-bottom:1px solid var(--line);}
@@ -114,34 +102,44 @@
 const API_URL = 'https://mellat-back.gerdoo.app';
 const fa = n => Number(n||0).toLocaleString('fa-IR');
 let role = '', tempRole = '', currentUser = '';
-let products = [], orders = [], categories = [], coupons = [];
+let products = [], orders = [], categories = [], coupons = [], customers = [], couriers = [];
 
 function selectRole(r) {
   tempRole = r;
   document.getElementById('roleSelection').style.display = 'none';
   document.getElementById('loginForm').style.display = 'block';
   document.getElementById('loginTitle').textContent = 'ورود ' + {manager:'مدیر کل', courier:'پیک', developer:'توسعه‌دهنده'}[r];
-  document.getElementById('loginUser').value = r === 'courier' ? 'reza' : 'admin';
-  document.getElementById('loginPass').value = '1234';
 }
 function backToRoles() {
   document.getElementById('roleSelection').style.display = 'block';
   document.getElementById('loginForm').style.display = 'none';
   document.getElementById('loginTitle').textContent = 'لطفاً نقش خود را انتخاب کنید';
 }
-function doLogin() {
-  role = tempRole;
-  currentUser = document.getElementById('loginUser').value.trim();
-  document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('appScreen').classList.add('active');
-  document.getElementById('userRoleLabel').textContent = {manager:'مدیر کل', courier:'پیک ('+currentUser+')', developer:'توسعه‌دهنده'}[role];
-  fetchData().then(() => { renderSidebar(); loadDashboard(); });
+async function doLogin() {
+  let u = document.getElementById('loginUser').value.trim();
+  let p = document.getElementById('loginPass').value;
+  if(!u || !p) return alert('لطفا اطلاعات را وارد کنید.');
+  
+  try {
+    let res = await fetch(API_URL + '/api/admin-login', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ user: u, pass: p, role: tempRole })
+    });
+    let data = await res.json();
+    if(res.ok) {
+      role = tempRole; currentUser = u;
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appScreen').classList.add('active');
+      document.getElementById('userRoleLabel').textContent = data.name;
+      await fetchData(); renderSidebar(); loadDashboard();
+    } else {
+      alert(data.error);
+    }
+  } catch(err) { alert('خطا در اتصال به سرور.'); }
 }
 function logout() {
-  role = '';
-  document.getElementById('loginScreen').style.display = 'grid';
-  backToRoles();
-  document.getElementById('appScreen').classList.remove('active');
+  role = ''; document.getElementById('loginScreen').style.display = 'grid';
+  backToRoles(); document.getElementById('appScreen').classList.remove('active');
 }
 
 async function fetchData() {
@@ -150,6 +148,8 @@ async function fetchData() {
     orders = await (await fetch(API_URL + '/api/all-orders')).json();
     categories = await (await fetch(API_URL + '/api/categories')).json();
     coupons = await (await fetch(API_URL + '/api/coupons')).json();
+    customers = await (await fetch(API_URL + '/api/customers')).json();
+    couriers = await (await fetch(API_URL + '/api/couriers')).json();
   } catch(err) { console.error(err); }
 }
 
@@ -159,20 +159,15 @@ function renderSidebar() {
     menu = [
       {id:'dashboard', label:'📊 داشبورد'},
       {id:'orders', label:'📦 سفارش‌ها'},
+      {id:'customers', label:'👥 مشتری‌ها'},
       {id:'coupons', label:'🎟️ کدهای تخفیف'},
       {id:'couriers', label:'🛵 مدیریت پیک‌ها'},
       {id:'settings', label:'⚙️ تنظیمات'}
     ];
   } else if(role === 'courier') {
-    menu = [
-      {id:'courier-orders', label:'🛵 سفارش‌های من'},
-      {id:'courier-gps', label:'📍 موقعیت من'}
-    ];
+    menu = [{id:'courier-orders', label:'🛵 سفارش‌های من'}];
   } else {
-    menu = [
-      {id:'dev-products', label:'📦 مدیریت محصولات'},
-      {id:'dev-cats', label:'📑 دسته‌بندی‌ها'}
-    ];
+    menu = [{id:'dev-products', label:'📦 مدیریت محصولات'}, {id:'dev-cats', label:'📑 دسته‌بندی‌ها'}];
   }
   document.getElementById('sidebarMenu').innerHTML = menu.map((m, i) => 
     `<button class="nav-item ${i===0?'active':''}" onclick="navigate('${m.id}', this)">${m.label}</button>`
@@ -185,11 +180,11 @@ function navigate(pageId, btn) {
   document.getElementById('mainContent').innerHTML = '';
   if(pageId === 'dashboard') loadDashboard();
   else if(pageId === 'orders') renderAdminOrders();
+  else if(pageId === 'customers') renderCustomers();
   else if(pageId === 'coupons') renderCoupons();
   else if(pageId === 'couriers') renderCouriers();
   else if(pageId === 'settings') renderSettings();
   else if(pageId === 'courier-orders') renderCourierOrders();
-  else if(pageId === 'courier-gps') renderGPS();
   else if(pageId === 'dev-products') renderDevProducts();
   else if(pageId === 'dev-cats') renderDevCats();
 }
@@ -197,62 +192,70 @@ function navigate(pageId, btn) {
 function loadDashboard() {
   if(role === 'courier') return renderCourierOrders();
   if(role === 'developer') return renderDevProducts();
+  let todayStr = new Date().toLocaleDateString('fa-IR');
+  let todayOrders = orders.filter(o => o.date === todayStr);
+  let todayIncome = todayOrders.reduce((s,o)=>s+o.total,0);
   let inProgress = orders.filter(o => o.status < 4);
-  let totalIncome = orders.reduce((s,o)=>s+o.total,0);
+  
   document.getElementById('mainContent').innerHTML = `
-    <h2>داشبورد مدیریت</h2>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <h2>داشبورد مدیریت</h2>
+      <button class="btn soft" onclick="exportExcel()">📥 دانلود اکسل امروز</button>
+    </div>
     <div class="stats-grid">
+      <div class="stat-box"><span>سفارشات امروز</span><b>${fa(todayOrders.length)}</b></div>
+      <div class="stat-box"><span>درآمد امروز</span><b>${fa(todayIncome)} ت</b></div>
       <div class="stat-box"><span>کل سفارشات</span><b>${fa(orders.length)}</b></div>
-      <div class="stat-box"><span>سفارشات در جریان</span><b>${fa(inProgress.length)}</b></div>
-      <div class="stat-box"><span>محصولات</span><b>${fa(products.length)}</b></div>
-      <div class="stat-box"><span>درآمد کل</span><b>${fa(totalIncome)} ت</b></div>
+      <div class="stat-box"><span>در جریان</span><b>${fa(inProgress.length)}</b></div>
     </div>
   `;
 }
 
+function exportExcel() {
+  let todayStr = new Date().toLocaleDateString('fa-IR');
+  let todayOrders = orders.filter(o => o.date === todayStr);
+  let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+  csvContent += "کد سفارش,نام مشتری,مبلغ,وضعیت\n";
+  todayOrders.forEach(o => { csvContent += `${o.id},${o.name},${o.total},${o.status}\n`; });
+  const link = document.createElement("a");
+  link.setAttribute("href", encodeURI(csvContent));
+  link.setAttribute("download", `orders_${todayStr}.csv`);
+  document.body.appendChild(link); link.click(); document.body.removeChild(link);
+}
+
 function renderAdminOrders() {
-  let html = `
+  document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت سفارش‌ها</h2>
-    <div class="card">
-      <table>
-        <tr><th>کد</th><th>مشتری</th><th>مبلغ</th><th>پیک</th><th>وضعیت</th><th>تغییر وضعیت</th></tr>
-        ${orders.map(o => `<tr>
-          <td>${o.id}</td><td>${o.name}</td><td>${fa(o.total)}</td><td>${o.courier || 'تعیین نشده'}</td>
-          <td><span class="badge b-${o.status}">${['','بررسی','بسته‌بندی','ارسال','تحویل'][o.status]}</span></td>
-          <td>
-            <select onchange="updateOrderStatus(${o.id}, this.value)" style="padding:5px; border-radius:5px;">
-              <option value="1" ${o.status==1?'selected':''}>بررسی</option>
-              <option value="2" ${o.status==2?'selected':''}>بسته‌بندی</option>
-              <option value="3" ${o.status==3?'selected':''}>ارسال شده</option>
-              <option value="4" ${o.status==4?'selected':''}>تحویل شده</option>
-            </select>
-          </td>
-        </tr>`).join('')}
-      </table>
-    </div>
+    <div class="card"><table>
+      <tr><th>کد</th><th>مشتری</th><th>پیک</th><th>وضعیت</th><th>تغییر</th></tr>
+      ${orders.map(o => `<tr>
+        <td>${o.id}</td><td>${o.name}</td><td>${o.courier || 'تعیین نشده'}</td>
+        <td><span class="badge b-${o.status}">${['','بررسی','بسته‌بندی','ارسال','تحویل'][o.status]}</span></td>
+        <td><select onchange="updateOrderStatus(${o.id}, this.value)" style="padding:5px; border-radius:5px;">
+          <option value="1" ${o.status==1?'selected':''}>بررسی</option>
+          <option value="2" ${o.status==2?'selected':''}>بسته‌بندی</option>
+          <option value="3" ${o.status==3?'selected':''}>ارسال شده</option>
+          <option value="4" ${o.status==4?'selected':''}>تحویل شده</option>
+        </select></td>
+      </tr>`).join('')}
+    </table></div>
   `;
-  document.getElementById('mainContent').innerHTML = html;
 }
 
 async function updateOrderStatus(id, status) {
   await fetch(API_URL + '/api/orders/' + id + '/status', {
     method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ status })
   });
-  await fetchData();
-  renderAdminOrders();
-  alert('وضعیت تغییر کرد.');
+  await fetchData(); renderAdminOrders(); alert('وضعیت تغییر کرد.');
 }
 
-function renderCouriers() {
-  let couriers = [...new Set(orders.filter(o => o.courier).map(o => o.courier))];
+function renderCustomers() {
   document.getElementById('mainContent').innerHTML = `
-    <h2>مدیریت پیک‌ها</h2>
-    <div class="card">
-      <table>
-        <tr><th>نام پیک</th><th>سفارشات فعال</th></tr>
-        ${couriers.map(c => `<tr><td>${c}</td><td>${fa(orders.filter(o => o.courier === c && o.status < 4).length)}</td></tr>`).join('') || '<tr><td colspan="2">پیکی ثبت نشده</td></tr>'}
-      </table>
-    </div>
+    <h2>لیست مشتریان</h2>
+    <div class="card"><table>
+      <tr><th>کد</th><th>نام</th><th>شماره موبایل</th></tr>
+      ${customers.map(c => `<tr><td>${c.id}</td><td>${c.name}</td><td style="direction:ltr; text-align:left;">${c.phone}</td></tr>`).join('')}
+    </table></div>
   `;
 }
 
@@ -260,19 +263,17 @@ function renderCoupons() {
   document.getElementById('mainContent').innerHTML = `
     <h2>کدهای تخفیف</h2>
     <button class="btn" onclick="openCouponForm()" style="margin-bottom:20px;">+ کد جدید</button>
-    <div class="card">
-      <table>
-        <tr><th>کد</th><th>درصد</th><th>حداقل خرید</th><th>حذف</th></tr>
-        ${coupons.map(c => `<tr><td>${c.code}</td><td>${c.percent}%</td><td>${fa(c.min_buy)}</td><td><button class="btn danger btn-sm" onclick="deleteCoupon(${c.id})">حذف</button></td></tr>`).join('') || '<tr><td colspan="4">کدی وجود ندارد</td></tr>'}
-      </table>
-    </div>
+    <div class="card"><table>
+      <tr><th>کد</th><th>درصد</th><th>حداقل خرید</th><th>حذف</th></tr>
+      ${coupons.map(c => `<tr><td>${c.code}</td><td>${c.percent}%</td><td>${fa(c.min_buy)}</td><td><button class="btn danger btn-sm" onclick="deleteCoupon(${c.id})">حذف</button></td></tr>`).join('')}
+    </table></div>
   `;
 }
 
 function openCouponForm() {
   document.getElementById('modalContent').innerHTML = `
     <h3>کد تخفیف جدید</h3>
-    <div class="field"><label>کد (مثلاً MLT-123)</label><input id="c-code"></div>
+    <div class="field"><label>کد</label><input id="c-code"></div>
     <div class="field"><label>درصد</label><input id="c-percent" type="number"></div>
     <div class="field"><label>حداقل خرید</label><input id="c-min" type="number"></div>
     <button class="btn" onclick="saveCoupon()">ذخیره</button>
@@ -282,12 +283,13 @@ function openCouponForm() {
 }
 
 async function saveCoupon() {
-  let code = document.getElementById('c-code').value;
-  let percent = document.getElementById('c-percent').value;
-  let min_buy = document.getElementById('c-min').value;
   await fetch(API_URL + '/api/coupons', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ code, percent, min_buy })
+    body: JSON.stringify({ 
+      code: document.getElementById('c-code').value, 
+      percent: document.getElementById('c-percent').value, 
+      min_buy: document.getElementById('c-min').value 
+    })
   });
   closeModal(); await fetchData(); renderCoupons();
 }
@@ -297,16 +299,94 @@ async function deleteCoupon(id) {
   await fetchData(); renderCoupons();
 }
 
-// ===== پنل پیک =====
+function renderCouriers() {
+  document.getElementById('mainContent').innerHTML = `
+    <h2>مدیریت پیک‌ها</h2>
+    <button class="btn" onclick="openCourierForm()" style="margin-bottom:20px;">+ افزودن پیک</button>
+    <div class="card"><table>
+      <tr><th>نام</th><th>نام کاربری</th><th>عملیات</th></tr>
+      ${couriers.map(c => `<tr>
+        <td>${c.name}</td><td>${c.username}</td>
+        <td>
+          <button class="btn soft btn-sm" onclick="editCourier(${c.id}, '${c.username}', '${c.name}')">ویرایش</button>
+          <button class="btn danger btn-sm" onclick="deleteCourier(${c.id})">حذف</button>
+        </td>
+      </tr>`).join('')}
+    </table></div>
+  `;
+}
+
+function openCourierForm() {
+  document.getElementById('modalContent').innerHTML = `
+    <h3>افزودن پیک جدید</h3>
+    <div class="field"><label>نام و نام خانوادگی</label><input id="cr-name"></div>
+    <div class="field"><label>نام کاربری</label><input id="cr-user" style="direction:ltr; text-align:left;"></div>
+    <div class="field"><label>رمز عبور</label><input id="cr-pass" style="direction:ltr; text-align:left;"></div>
+    <button class="btn" onclick="saveCourier()">ذخیره</button>
+    <button class="btn soft" onclick="closeModal()">انصراف</button>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+async function saveCourier() {
+  await fetch(API_URL + '/api/couriers', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ 
+      name: document.getElementById('cr-name').value, 
+      username: document.getElementById('cr-user').value, 
+      pass: document.getElementById('cr-pass').value 
+    })
+  });
+  closeModal(); await fetchData(); renderCouriers();
+}
+
+function editCourier(id, username, name) {
+  document.getElementById('modalContent').innerHTML = `
+    <h3>ویرایش پیک</h3>
+    <div class="field"><label>نام</label><input id="cr-name" value="${name}"></div>
+    <div class="field"><label>نام کاربری</label><input id="cr-user" value="${username}" style="direction:ltr; text-align:left;"></div>
+    <div class="field"><label>رمز عبور جدید</label><input id="cr-pass" style="direction:ltr; text-align:left;"></div>
+    <button class="btn" onclick="updateCourier(${id})">ذخیره</button>
+    <button class="btn soft" onclick="closeModal()">انصراف</button>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+async function updateCourier(id) {
+  await fetch(API_URL + '/api/couriers/' + id, {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ 
+      name: document.getElementById('cr-name').value, 
+      username: document.getElementById('cr-user').value, 
+      pass: document.getElementById('cr-pass').value 
+    })
+  });
+  closeModal(); await fetchData(); renderCouriers();
+}
+
+async function deleteCourier(id) {
+  await fetch(API_URL + '/api/couriers/' + id, { method: 'DELETE' });
+  await fetchData(); renderCouriers();
+}
+
+function renderSettings() {
+  document.getElementById('mainContent').innerHTML = `
+    <h2>تنظیمات</h2>
+    <div class="card">
+      <p>این بخش برای تنظیم ساعات کاری و بازه‌های ارسال در فاز بعدی تکمیل می‌شود.</p>
+    </div>
+  `;
+}
+
 function renderCourierOrders() {
   let myOrders = orders.filter(o => o.courier === currentUser);
   document.getElementById('mainContent').innerHTML = `
-    <h2>سفارش‌های من (${currentUser})</h2>
+    <h2>سفارش‌های من</h2>
     ${myOrders.length ? myOrders.map(o => `
       <div class="card">
-        <p><b>کد:</b> ${o.id} | <b>مبلغ:</b> ${fa(o.total)} | <b>وضعیت:</b> <span class="badge b-${o.status}">${['','بررسی','بسته‌بندی','ارسال','تحویل'][o.status]}</span></p>
+        <p><b>کد:</b> ${o.id} | <b>مبلغ:</b> ${fa(o.total)}</p>
         <p><b>آدرس:</b> ${o.address}</p>
-        <select onchange="courierUpdateStatus(${o.id}, this.value)" style="padding:5px; border-radius:5px;">
+        <select onchange="updateOrderStatus(${o.id}, this.value)" style="padding:5px; border-radius:5px;">
           <option value="3" ${o.status==3?'selected':''}>در حال ارسال</option>
           <option value="4" ${o.status==4?'selected':''}>تحویل داده شد</option>
         </select>
@@ -315,34 +395,22 @@ function renderCourierOrders() {
   `;
 }
 
-async function courierUpdateStatus(id, status) {
-  await fetch(API_URL + '/api/orders/' + id + '/status', {
-    method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ status })
-  });
-  await fetchData(); renderCourierOrders();
-  alert('وضعیت به‌روزرسانی شد.');
-}
-
-// ===== محصولات =====
 function renderDevProducts() {
   document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت محصولات</h2>
     <button class="btn" onclick="openProductForm()" style="margin-bottom:20px;">+ افزودن</button>
-    <div class="card">
-      <table>
-        <tr><th>عکس</th><th>نام</th><th>قیمت</th><th>حذف</th></tr>
-        ${products.map(p => `<tr>
-          <td>${p.image ? `<img src="${p.image}" style="width:40px; height:40px; object-fit:cover; border-radius:6px;">` : '📦'}</td>
-          <td>${p.name}</td><td>${fa(p.price)}</td>
-          <td><button class="btn danger btn-sm" onclick="deleteProduct(${p.id})">حذف</button></td>
-        </tr>`).join('')}
-      </table>
-    </div>
+    <div class="card"><table>
+      <tr><th>عکس</th><th>نام</th><th>قیمت</th><th>حذف</th></tr>
+      ${products.map(p => `<tr>
+        <td>${p.image ? `<img src="${p.image}" style="width:40px; height:40px; object-fit:cover; border-radius:6px;">` : '📦'}</td>
+        <td>${p.name}</td><td>${fa(p.price)}</td>
+        <td><button class="btn danger btn-sm" onclick="deleteProduct(${p.id})">حذف</button></td>
+      </tr>`).join('')}
+    </table></div>
   `;
 }
 
 let tempImageBase64 = '';
-
 function openProductForm() {
   tempImageBase64 = '';
   document.getElementById('modalContent').innerHTML = `
@@ -353,11 +421,7 @@ function openProductForm() {
     <div class="field"><label>دسته</label>
       <select id="f-cat">${categories.map(c => `<option>${c.name}</option>`).join('')}</select>
     </div>
-    <div class="field">
-      <label>عکس محصول</label>
-      <input type="file" id="f-image" accept="image/*" onchange="previewImage(this)">
-      <div id="img-preview"></div>
-    </div>
+    <div class="field"><label>عکس</label><input type="file" id="f-image" accept="image/*" onchange="previewImage(this)"><div id="img-preview"></div></div>
     <button class="btn" onclick="saveProduct()">ذخیره</button>
     <button class="btn soft" onclick="closeModal()">انصراف</button>
   `;
@@ -394,7 +458,6 @@ async function deleteProduct(id) {
   await fetchData(); renderDevProducts();
 }
 
-// ===== دسته‌بندی‌ها =====
 function renderDevCats() {
   document.getElementById('mainContent').innerHTML = `
     <h2>دسته‌بندی‌ها</h2>
@@ -424,9 +487,6 @@ async function deleteCat(id) {
   await fetchData(); renderDevCats();
 }
 
-// ===== سایر =====
-function renderSettings() { document.getElementById('mainContent').innerHTML = '<h2>تنظیمات</h2>'; }
-function renderGPS() { document.getElementById('mainContent').innerHTML = '<h2>GPS</h2>'; }
 function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
 </script>
 </body>
