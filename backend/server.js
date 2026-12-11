@@ -40,10 +40,8 @@ async function upgradeDB() {
 }
 upgradeDB();
 
-// --- API تست ---
 app.get('/api/test', (req, res) => res.json({ message: 'Backend is working perfectly!' }));
 
-// --- API محصولات ---
 app.get('/api/products', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM products'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -60,7 +58,6 @@ app.delete('/api/products/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API دسته‌بندی‌ها ---
 app.get('/api/categories', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM categories'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -74,7 +71,6 @@ app.delete('/api/categories/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API مشتریان ---
 app.get('/api/customers', async (req, res) => {
   try { 
     const result = await pool.query("SELECT id, phone, name FROM users WHERE role = 'customer' ORDER BY id DESC"); 
@@ -82,7 +78,6 @@ app.get('/api/customers', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API ورود ---
 app.post('/api/login', async (req, res) => {
   const { user, pass, role } = req.body;
   try {
@@ -109,7 +104,6 @@ app.post('/api/login', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API ثبت‌نام و OTP ---
 app.post('/api/send-otp', async (req, res) => {
   const { phone } = req.body;
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -118,6 +112,7 @@ app.post('/api/send-otp', async (req, res) => {
     res.json({ success: true, otp: otp }); 
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.post('/api/register', async (req, res) => {
   const { phone, name, pass } = req.body;
   try {
@@ -132,7 +127,6 @@ app.post('/api/register', async (req, res) => {
   } catch (err) { res.status(500).json({ error: 'خطا در ثبت‌نام: ' + err.message }); }
 });
 
-// --- API سفارشات ---
 app.post('/api/orders', async (req, res) => {
   const { user, name, total, address, time } = req.body;
   const date = new Date().toLocaleDateString('fa-IR');
@@ -146,6 +140,7 @@ app.post('/api/orders', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.get('/api/orders', async (req, res) => {
   const { user } = req.query;
   try {
@@ -155,6 +150,7 @@ app.get('/api/orders', async (req, res) => {
     res.json(result.rows);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.put('/api/orders/:id/status', async (req, res) => {
   const { status } = req.body;
   try {
@@ -163,11 +159,11 @@ app.put('/api/orders/:id/status', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API پیک‌ها ---
 app.get('/api/couriers', async (req, res) => {
   try { const result = await pool.query('SELECT id, username, name FROM couriers'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.post('/api/couriers', async (req, res) => {
   const { username, pass, name } = req.body;
   if(!username || !pass || !name) return res.status(400).json({ error: 'لطفاً تمام فیلدها را پر کنید.' });
@@ -180,6 +176,7 @@ app.post('/api/couriers', async (req, res) => {
     res.status(500).json({ error: 'خطای دیتابیس: ' + err.message }); 
   }
 });
+
 app.put('/api/couriers/:id', async (req, res) => {
   const { username, pass, name } = req.body;
   try {
@@ -192,12 +189,12 @@ app.put('/api/couriers/:id', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.delete('/api/couriers/:id', async (req, res) => {
   try { await pool.query('DELETE FROM couriers WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API اعلان‌ها ---
 app.get('/api/notifications', async (req, res) => {
   const { role } = req.query;
   try {
@@ -205,6 +202,7 @@ app.get('/api/notifications', async (req, res) => {
     res.json(result.rows);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.put('/api/notifications/read', async (req, res) => {
   const { role } = req.body;
   try {
@@ -213,7 +211,6 @@ app.put('/api/notifications/read', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API کدهای تخفیف ---
 app.get('/api/coupons', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM coupons'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -230,7 +227,6 @@ app.delete('/api/coupons/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- API تنظیمات ---
 app.get('/api/settings', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM settings'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
