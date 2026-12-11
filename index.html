@@ -13,7 +13,6 @@
   a{text-decoration:none; color:inherit;}
   .wrap{max-width:1100px;margin:auto;padding:0 18px}
 
-  /* هدر */
   header{background:#fff;border-bottom:1px solid var(--line); position:sticky; top:0; z-index:100;}
   .bar{min-height:80px;display:flex;align-items:center;gap:20px;justify-content:space-between;flex-wrap:wrap}
   .brand{font-size:22px;font-weight:900;color:var(--g); display:flex; align-items:center; gap:10px;}
@@ -27,7 +26,6 @@
   .icon-btn{position:relative; font-size:24px; background:transparent;}
   .badge{position:absolute; top:-5px; right:-10px; background:#c94750; color:#fff; font-size:11px; width:18px; height:18px; display:grid; place-items:center; border-radius:50%;}
 
-  /* بنر و دسته‌بندی */
   .hero{background:linear-gradient(135deg, #eaf3eb 0%, #f7f9f5 100%); border-radius:20px; margin:20px 0; padding:40px 30px; display:flex; justify-content:space-between; align-items:center;}
   .hero h1{margin:0 0 10px;color:var(--g);font-size:28px}.hero p{color:var(--muted); margin:0}
   .cats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px; margin-bottom:30px;}
@@ -36,7 +34,6 @@
   .cat span{display:block;font-size:32px; margin-bottom:10px;}
   .cat.active{background:#eaf3ec; border-color:var(--g);}
 
-  /* محصولات */
   .products{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:40px}
   .product{background:#fff; border:1px solid var(--line); border-radius:16px; padding:15px; transition:0.2s; position:relative;}
   .product:hover{box-shadow:0 4px 15px rgba(0,0,0,0.05);}
@@ -48,7 +45,6 @@
   .price{color:var(--g);font-weight:900; font-size:15px;}
   .add-btn{background:#eaf3ec; color:var(--g); width:36px; height:36px; border-radius:10px; font-size:20px; font-weight:bold; display:grid; place-items:center;}
 
-  /* مودال‌ها */
   .modal-overlay{position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(3px); display:none; place-items:center; z-index:1000; padding:20px;}
   .modal-overlay.open{display:grid;}
   .modal{background:var(--bg); width:100%; max-width:900px; border-radius:20px; display:flex; flex-direction:column; max-height:90vh; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.2);}
@@ -57,12 +53,10 @@
   .close-btn{font-size:24px; background:transparent; color:#888;}
   .modal-body{padding:20px; overflow-y:auto; flex:1;}
   
-  /* استایل مراحل */
   .checkout-layout{display:grid; grid-template-columns:1fr 320px; gap:20px;}
   .card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:20px;}
   .card h3{margin:0 0 15px; font-size:16px; color:var(--g); border-bottom:1px solid var(--line); padding-bottom:10px;}
   
-  /* لیست سبد خرید */
   .cart-item{display:flex; align-items:center; justify-content:space-between; padding:15px 0; border-bottom:1px solid var(--line);}
   .cart-item:last-child{border:0; padding-bottom:0;}
   .cart-info{display:flex; align-items:center; gap:15px;}
@@ -72,11 +66,9 @@
   .qty-controls button{background:transparent; font-size:18px; color:var(--g); width:24px; text-align:center;}
   .qty-controls span{font-weight:bold; width:20px; text-align:center;}
   
-  /* خلاصه سفارش */
   .summary-row{display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px; color:#444;}
   .summary-row.total{border-top:1px solid var(--line); padding-top:15px; margin-top:15px; font-weight:900; color:var(--g); font-size:18px;}
   
-  /* فرم‌ها */
   .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:15px;}
   .form-grid .full{grid-column:1/-1;}
   .field{display:flex; flex-direction:column; gap:8px; margin-bottom:15px;}
@@ -84,14 +76,12 @@
   .field input, .field textarea{padding:12px; border:1px solid var(--line); border-radius:10px; background:#f7faf6; width:100%;}
   .field input:focus, .field textarea:focus{border-color:var(--g); background:#fff;}
   
-  /* زمان */
   .time-grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:10px;}
   .time-box{border:1px solid var(--line); border-radius:12px; padding:15px; text-align:center; cursor:pointer; transition:0.2s;}
   .time-box.active{border-color:var(--g); background:#eaf3ec;}
   .time-box b{display:block; font-size:14px; margin-bottom:5px; color:var(--g);}
   .time-box span{font-size:11px; color:var(--muted);}
 
-  /* استایل پیگیری سفارش */
   .order-card{background:#fff; border:1px solid var(--line); border-radius:16px; margin-bottom:15px; overflow:hidden;}
   .order-header{padding:15px 20px; background:#f9fbf9; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;}
   .order-body{padding:20px;}
@@ -105,7 +95,6 @@
   .step-title{font-size:11px; color:var(--muted); font-weight:bold;}
   .step.done .step-title{color:var(--g);}
 
-  /* فوتر */
   footer{background:#fff; border-top:1px solid var(--line); padding:40px 0 20px; margin-top:40px;}
   .footer-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:30px;}
   .footer-title{font-weight:bold; color:var(--g); margin-bottom:15px; font-size:16px;}
@@ -213,19 +202,14 @@
 <div id="toast" class="toast">پیام</div>
 
 <script>
-// ===== تنظیمات اتصال =====
 const API_URL = 'https://mellat-back-4dc949.gerdoo.app';
-
-// ===== داده‌های موقت =====
 let products = [];
 let cart = JSON.parse(localStorage.getItem('mellat_cart') || '{}');
 let activeCategory = 'همه';
 let currentStep = 1;
-
 const fa = n => Number(n||0).toLocaleString('fa-IR');
 const saveCart = () => localStorage.setItem('mellat_cart', JSON.stringify(cart));
 
-// ===== توست =====
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -233,27 +217,21 @@ function toast(msg) {
   setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-// ===== مودال =====
 function openModal(title, html) {
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = html;
   document.getElementById('mainModal').classList.add('open');
 }
-function closeModal() {
-  document.getElementById('mainModal').classList.remove('open');
-}
+function closeModal() { document.getElementById('mainModal').classList.remove('open'); }
 
-// ===== محصولات (دریافت از سرور) =====
 async function fetchProducts() {
   try {
     const res = await fetch(API_URL + '/api/products');
     if(!res.ok) throw new Error('خطا در دریافت محصولات');
     products = await res.json();
     renderProducts();
-  } catch (err) {
-    toast('خطا در اتصال به سرور فروشگاه.');
-    console.error(err);
-  }
+    renderCats();
+  } catch (err) { toast('خطا در اتصال به سرور فروشگاه.'); }
 }
 
 function renderCats(){
@@ -269,7 +247,6 @@ function setCategory(c){ activeCategory=c; renderCats(); renderProducts(); }
 function renderProducts(){
   let q = document.getElementById('search')?.value || '';
   let list = products.filter(p => (activeCategory==='همه' || p.cat===activeCategory) && p.name.includes(q));
-  
   document.getElementById('products').innerHTML = list.map(p => `
     <article class="product">
       <div class="pic">${p.image ? `<img src="${p.image}" alt="${p.name}">` : '📦'}</div>
@@ -283,7 +260,6 @@ function renderProducts(){
   `).join('') || '<p class="muted">محصولی یافت نشد.</p>';
 }
 
-// ===== سبد خرید =====
 function updateCartBadge(){
   let n = Object.values(cart).reduce((a,b) => a+b, 0);
   document.getElementById('cartCount').textContent = fa(n);
@@ -314,7 +290,6 @@ function getCartTotal(){
   }, 0);
 }
 
-// ===== مراحل خرید =====
 function openCart(){
   currentStep = 1;
   renderCartStep();
@@ -449,8 +424,7 @@ async function submitOrder() {
 
   try {
     const res = await fetch(API_URL + '/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(orderData)
     });
     
@@ -464,15 +438,10 @@ async function submitOrder() {
           <button class="btn" style="width:100%;" onclick="showMyOrders()">مشاهده سفارشات</button>
         </div>
       `);
-    } else {
-      toast('خطا در ثبت سفارش.');
-    }
-  } catch(err) {
-    toast('خطا در اتصال به سرور.');
-  }
+    } else { toast('خطا در ثبت سفارش.'); }
+  } catch(err) { toast('خطا در اتصال به سرور.'); }
 }
 
-// ===== پیگیری سفارش =====
 async function showMyOrders() {
   let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
   if(!user) return toast('ابتدا وارد شوید.');
@@ -505,14 +474,8 @@ async function showMyOrders() {
     }).join('');
     
     openModal('سفارش‌های من', html || '<p style="text-align:center; padding:30px;">هنوز سفارشی ثبت نکرده‌اید.</p>');
-  } catch(err) {
-    toast('خطا در دریافت سفارشات.');
-  }
+  } catch(err) { toast('خطا در دریافت سفارشات.'); }
 }
-
-// ===== احراز هویت =====
-let generatedOTP = '';
-let tempUserPhone = '';
 
 function checkLoginState() {
   let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
@@ -596,7 +559,6 @@ async function sendOTP() {
   let phone = document.getElementById('regPhone').value.trim();
   if (phone.length < 10) return toast('شماره موبایل معتبر نیست.');
   tempUserPhone = phone;
-  
   try {
     const res = await fetch(API_URL + '/api/send-otp', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -607,12 +569,8 @@ async function sendOTP() {
       generatedOTP = data.otp;
       alert(`📱 کد تایید شما: ${generatedOTP}\n(در واقعیت پیامک می‌شود)`);
       document.getElementById('otpSection').style.display = 'block';
-    } else {
-      toast(data.error || 'خطا در ارسال کد.');
-    }
-  } catch (err) {
-    toast('خطا در اتصال به سرور.');
-  }
+    } else { toast(data.error || 'خطا در ارسال کد.'); }
+  } catch (err) { toast('خطا در اتصال به سرور.'); }
 }
 
 async function verifyOTP() {
@@ -639,9 +597,7 @@ async function verifyOTP() {
       let err = await res.json();
       toast(err.error || 'خطا در ثبت‌نام.');
     }
-  } catch (err) {
-    toast('خطا در اتصال به سرور.');
-  }
+  } catch (err) { toast('خطا در اتصال به سرور.'); }
 }
 
 async function loginWithPassword() {
@@ -666,15 +622,11 @@ async function loginWithPassword() {
       let err = await res.json();
       toast(err.error || 'شماره یا رمز اشتباه است.');
     }
-  } catch (err) {
-    toast('خطا در اتصال به سرور.');
-  }
+  } catch (err) { toast('خطا در اتصال به سرور.'); }
 }
 
-// ===== اجرای اولیه =====
 document.addEventListener('DOMContentLoaded', () => {
   fetchProducts();
-  renderCats();
   updateCartBadge();
   checkLoginState();
 });
