@@ -3,17 +3,16 @@ const { Pool } = require('pg');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
 
 const app = express();
 
-// --- تنظیمات امنیتی و رفع خطای پروکسی گردو ---
-app.set('trust proxy', 1);
+// --- تنظیمات امنیتی ---
+app.set('trust proxy', 1); 
 app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
-app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
 
+// --- اتصال به دیتابیس ---
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 
 async function upgradeDB() {
@@ -38,7 +37,7 @@ async function upgradeDB() {
       const hashedPass = await bcrypt.hash('5329301', 10);
       await pool.query("INSERT INTO users (phone, name, pass, role) VALUES ('admin', 'مدیر کل', $1, 'admin')", [hashedPass]);
     }
-    console.log('✅ Tables ready and verified');
+    console.log('✅ Tables ready');
   } catch (err) { console.error('❌ DB Error', err); }
 }
 upgradeDB();
@@ -150,7 +149,6 @@ app.post('/api/orders', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.get('/api/orders', async (req, res) => {
   const { user } = req.query;
   try {
@@ -160,7 +158,6 @@ app.get('/api/orders', async (req, res) => {
     res.json(result.rows);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.put('/api/orders/:id/status', async (req, res) => {
   const { status } = req.body;
   try {
@@ -174,7 +171,6 @@ app.get('/api/couriers', async (req, res) => {
   try { const result = await pool.query('SELECT id, username, name FROM couriers'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.post('/api/couriers', async (req, res) => {
   const { username, pass, name } = req.body;
   if(!username || !pass || !name) return res.status(400).json({ error: 'لطفاً تمام فیلدها را پر کنید.' });
@@ -187,7 +183,6 @@ app.post('/api/couriers', async (req, res) => {
     res.status(500).json({ error: 'خطای دیتابیس: ' + err.message }); 
   }
 });
-
 app.put('/api/couriers/:id', async (req, res) => {
   const { username, pass, name } = req.body;
   try {
@@ -200,7 +195,6 @@ app.put('/api/couriers/:id', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.delete('/api/couriers/:id', async (req, res) => {
   try { await pool.query('DELETE FROM couriers WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -214,7 +208,6 @@ app.get('/api/notifications', async (req, res) => {
     res.json(result.rows);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
-
 app.put('/api/notifications/read', async (req, res) => {
   const { role } = req.body;
   try {
