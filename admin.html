@@ -13,14 +13,12 @@
   a{text-decoration:none; color:inherit;}
   .wrap{max-width:1100px;margin:auto;padding:0 18px}
   
-  /* لاگین */
   .login-screen{display:grid; place-items:center; min-height:100vh; background:var(--bg); padding:20px;}
   .login-box{background:#fff; padding:40px; border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,0.05); text-align:center; width:100%; max-width:400px;}
   .role-btn{display:flex; align-items:center; gap:15px; background:#f7faf6; border:1px solid var(--line); padding:15px 20px; border-radius:12px; margin-bottom:15px; width:100%; text-align:right; font-weight:bold; transition:0.2s;}
   .role-btn:hover{border-color:var(--g); background:#eaf3ec;}
   .role-btn .ico{font-size:24px;}
   
-  /* ساختار اپ */
   .app-screen{display:none; min-height:100vh;}
   .app-screen.active{display:flex; flex-direction:column;}
   header{background:#fff; border-bottom:1px solid var(--line);}
@@ -30,11 +28,10 @@
   
   .dashboard-body{display:flex; flex:1;}
   .sidebar{width:240px; background:#fff; border-left:1px solid var(--line); padding:20px 10px; flex-shrink:0;}
-  .nav-item{display:block; width:100%; text-align:right; padding:12px 15px; border-radius:8px; color:#555; font-weight:bold; margin-bottom:5px; background:transparent; position:relative;}
+  .nav-item{display:block; width:100%; text-align:right; padding:12px 15px; border-radius:8px; color:#555; font-weight:bold; margin-bottom:5px; background:transparent;}
   .nav-item:hover, .nav-item.active{background:#eaf3ec; color:var(--g);}
   .content{flex:1; padding:30px; overflow-y:auto;}
   
-  /* کارت‌ها و فرم‌ها */
   .card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:20px;}
   .stats-grid{display:grid; grid-template-columns:repeat(4, 1fr); gap:15px; margin-bottom:20px;}
   .stat-box{background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px;}
@@ -45,23 +42,19 @@
   .btn.danger{background:var(--danger); color:#fff;}
   .btn-sm{padding:6px 12px; font-size:12px;}
   
-  /* جدول */
   .tablewrap{overflow-x:auto;}
   table{width:100%; border-collapse:collapse;}
   th, td{padding:12px; text-align:right; border-bottom:1px solid var(--line); font-size:13px;}
   th{color:var(--muted); font-weight:normal;}
   
-  /* مودال */
   .modal-overlay{position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); display:none; place-items:center; z-index:1000; padding:20px;}
   .modal-overlay.open{display:grid;}
   .modal{background:#fff; width:100%; max-width:500px; border-radius:16px; padding:25px; max-height:90vh; overflow-y:auto;}
   
-  /* فرم */
   .field{display:flex; flex-direction:column; gap:8px; margin-bottom:15px;}
   .field label{font-size:12px; font-weight:bold; color:#555;}
   .field input, .field select, .field textarea{padding:10px; border:1px solid var(--line); border-radius:8px; background:#f7faf6; width:100%;}
   
-  /* چیپ‌ها */
   .badge{padding:4px 10px; border-radius:20px; font-size:11px; font-weight:bold;}
   .b-1{background:#fff3cd; color:#856404;}
   .b-2{background:#cce5ff; color:#004085;}
@@ -79,18 +72,15 @@
 </head>
 <body>
 
-<!-- صفحه ورود -->
 <div id="loginScreen" class="login-screen">
   <div class="login-box">
     <div class="brand" style="justify-content:center; margin-bottom:20px;"><div class="brand-logo">M</div> پنل مدیریت ملت</div>
     <h2 id="loginTitle" style="margin-bottom:25px;">لطفاً نقش خود را انتخاب کنید</h2>
-    
     <div id="roleSelection">
       <button class="role-btn" onclick="selectRole('manager')"><span class="ico">👑</span> <b>مدیر کل</b></button>
       <button class="role-btn" onclick="selectRole('courier')"><span class="ico">🛵</span> <b>پیک</b></button>
       <button class="role-btn" onclick="selectRole('developer')"><span class="ico">💻</span> <b>توسعه‌دهنده</b></button>
     </div>
-
     <div id="loginForm" style="display:none;">
       <div class="field" style="text-align:right;"><label>نام کاربری</label><input id="loginUser" type="text" style="direction:ltr; text-align:left;"></div>
       <div class="field" style="text-align:right;"><label>رمز عبور</label><input id="loginPass" type="password" style="direction:ltr; text-align:left;"></div>
@@ -100,7 +90,6 @@
   </div>
 </div>
 
-<!-- اپلیکیشن اصلی -->
 <div id="appScreen" class="app-screen">
   <header>
     <div class="wrap bar">
@@ -111,27 +100,22 @@
       </div>
     </div>
   </header>
-
   <div class="dashboard-body">
     <aside class="sidebar" id="sidebarMenu"></aside>
     <main class="content" id="mainContent"></main>
   </div>
 </div>
 
-<!-- مودال عمومی -->
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal" id="modalContent"></div>
 </div>
 
 <script>
-// ===== تنظیمات اتصال به بک‌اند جدید =====
 const API_URL = 'https://mellat-back-4dc949.gerdoo.app';
-
 const fa = n => Number(n||0).toLocaleString('fa-IR');
 let role = '', tempRole = '', currentUser = '';
-let products = [], orders = [], categories = [], coupons = [], customers = [], couriers = [];
+let products = [], orders = [], categories = [], coupons = [], customers = [], couriers = [], settings = [];
 
-// ===== ورود =====
 function selectRole(r) {
   tempRole = r;
   document.getElementById('roleSelection').style.display = 'none';
@@ -160,9 +144,7 @@ async function doLogin() {
       document.getElementById('appScreen').classList.add('active');
       document.getElementById('userRoleLabel').textContent = data.name;
       await fetchData(); renderSidebar(); loadDashboard();
-    } else {
-      alert(data.error);
-    }
+    } else { alert(data.error); }
   } catch(err) { alert('خطا در اتصال به سرور.'); }
 }
 function logout() {
@@ -170,19 +152,18 @@ function logout() {
   backToRoles(); document.getElementById('appScreen').classList.remove('active');
 }
 
-// ===== دریافت اطلاعات =====
 async function fetchData() {
   try {
     products = await (await fetch(API_URL + '/api/products')).json();
-    orders = await (await fetch(API_URL + '/api/orders')).json(); // دریافت همه سفارشات
+    orders = await (await fetch(API_URL + '/api/orders')).json();
     categories = await (await fetch(API_URL + '/api/categories')).json();
     coupons = await (await fetch(API_URL + '/api/coupons')).json();
     customers = await (await fetch(API_URL + '/api/customers')).json();
     couriers = await (await fetch(API_URL + '/api/couriers')).json();
+    settings = await (await fetch(API_URL + '/api/settings')).json();
   } catch(err) { console.error(err); }
 }
 
-// ===== منو =====
 function renderSidebar() {
   let menu = [];
   if(role === 'manager') {
@@ -219,7 +200,6 @@ function navigate(pageId, btn) {
   else if(pageId === 'dev-cats') renderDevCats();
 }
 
-// ===== داشبورد =====
 function loadDashboard() {
   if(role === 'courier') return renderCourierOrders();
   if(role === 'developer') return renderDevProducts();
@@ -255,7 +235,6 @@ function exportExcel() {
   document.body.appendChild(link); link.click(); document.body.removeChild(link);
 }
 
-// ===== سفارشات =====
 function renderAdminOrders() {
   document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت سفارش‌ها</h2>
@@ -282,10 +261,13 @@ async function updateOrderStatus(id, status) {
   await fetchData(); renderAdminOrders(); alert('وضعیت تغییر کرد.');
 }
 
-// ===== مشتریان =====
+// ===== مشتریان (با خروجی اکسل) =====
 function renderCustomers() {
   document.getElementById('mainContent').innerHTML = `
-    <h2>لیست مشتریان</h2>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <h2>لیست مشتریان</h2>
+      <button class="btn soft" onclick="exportCustomersExcel()">📥 دانلود اکسل مشتریان</button>
+    </div>
     <div class="card"><table>
       <tr><th>کد</th><th>نام</th><th>شماره موبایل</th></tr>
       ${customers.map(c => `<tr><td>${c.id}</td><td>${c.name}</td><td style="direction:ltr; text-align:left;">${c.phone}</td></tr>`).join('')}
@@ -293,7 +275,16 @@ function renderCustomers() {
   `;
 }
 
-// ===== کدهای تخفیف =====
+function exportCustomersExcel() {
+  let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+  csvContent += "کد,نام,شماره موبایل\n";
+  customers.forEach(c => { csvContent += `${c.id},${c.name},${c.phone}\n`; });
+  const link = document.createElement("a");
+  link.setAttribute("href", encodeURI(csvContent));
+  link.setAttribute("download", `customers.csv`);
+  document.body.appendChild(link); link.click(); document.body.removeChild(link);
+}
+
 function renderCoupons() {
   document.getElementById('mainContent').innerHTML = `
     <h2>کدهای تخفیف</h2>
@@ -334,7 +325,7 @@ async function deleteCoupon(id) {
   await fetchData(); renderCoupons();
 }
 
-// ===== مدیریت پیک‌ها =====
+// ===== مدیریت پیک‌ها (با ویرایش) =====
 function renderCouriers() {
   document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت پیک‌ها</h2>
@@ -343,7 +334,10 @@ function renderCouriers() {
       <tr><th>نام</th><th>نام کاربری</th><th>عملیات</th></tr>
       ${couriers.map(c => `<tr>
         <td>${c.name}</td><td>${c.username}</td>
-        <td><button class="btn danger btn-sm" onclick="deleteCourier(${c.id})">حذف</button></td>
+        <td>
+          <button class="btn soft btn-sm" onclick="editCourier(${c.id}, '${c.username}', '${c.name}')">ویرایش</button>
+          <button class="btn danger btn-sm" onclick="deleteCourier(${c.id})">حذف</button>
+        </td>
       </tr>`).join('')}
     </table></div>
   `;
@@ -373,22 +367,61 @@ async function saveCourier() {
   closeModal(); await fetchData(); renderCouriers();
 }
 
+function editCourier(id, username, name) {
+  document.getElementById('modalContent').innerHTML = `
+    <h3>ویرایش پیک</h3>
+    <div class="field"><label>نام</label><input id="cr-name" value="${name}"></div>
+    <div class="field"><label>نام کاربری</label><input id="cr-user" value="${username}" style="direction:ltr; text-align:left;"></div>
+    <div class="field"><label>رمز عبور جدید (خالی بگذارید تا تغییر نکند)</label><input id="cr-pass" style="direction:ltr; text-align:left;"></div>
+    <button class="btn" onclick="updateCourier(${id})">ذخیره تغییرات</button>
+    <button class="btn soft" onclick="closeModal()">انصراف</button>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+async function updateCourier(id) {
+  await fetch(API_URL + '/api/couriers/' + id, {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ 
+      name: document.getElementById('cr-name').value, 
+      username: document.getElementById('cr-user').value, 
+      pass: document.getElementById('cr-pass').value 
+    })
+  });
+  closeModal(); await fetchData(); renderCouriers();
+  alert('اطلاعات پیک ویرایش شد.');
+}
+
 async function deleteCourier(id) {
   await fetch(API_URL + '/api/couriers/' + id, { method: 'DELETE' });
   await fetchData(); renderCouriers();
 }
 
-// ===== تنظیمات =====
+// ===== تنظیمات (هزینه ارسال) =====
 function renderSettings() {
+  let deliveryCost = settings.find(s => s.key === 'delivery_cost')?.value || '35000';
   document.getElementById('mainContent').innerHTML = `
-    <h2>تنظیمات</h2>
+    <h2>تنظیمات سیستم</h2>
     <div class="card">
-      <p>این بخش برای تنظیم ساعات کاری و بازه‌های ارسال در فاز بعدی تکمیل می‌شود.</p>
+      <div class="field">
+        <label>هزینه ارسال (تومان)</label>
+        <input type="number" id="set-delivery" value="${deliveryCost}">
+      </div>
+      <button class="btn" onclick="saveSettings()">ذخیره تنظیمات</button>
     </div>
   `;
 }
 
-// ===== پنل پیک =====
+async function saveSettings() {
+  let delivery = document.getElementById('set-delivery').value;
+  await fetch(API_URL + '/api/settings', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ key: 'delivery_cost', value: delivery })
+  });
+  await fetchData();
+  alert('تنظیمات ذخیره شد.');
+}
+
 function renderCourierOrders() {
   let myOrders = orders.filter(o => o.courier === currentUser);
   document.getElementById('mainContent').innerHTML = `
@@ -406,7 +439,6 @@ function renderCourierOrders() {
   `;
 }
 
-// ===== محصولات (توسعه‌دهنده) =====
 function renderDevProducts() {
   document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت محصولات</h2>
@@ -470,7 +502,6 @@ async function deleteProduct(id) {
   await fetchData(); renderDevProducts();
 }
 
-// ===== دسته‌بندی‌ها =====
 function renderDevCats() {
   document.getElementById('mainContent').innerHTML = `
     <h2>دسته‌بندی‌ها</h2>
