@@ -137,7 +137,7 @@
 <header>
   <div class="wrap">
     <div class="bar">
-      <a class="brand" href="#" onclick="renderProducts()"><div class="brand-logo">M</div> هایپرمارکت ملت</a>
+      <a class="brand" href="#" onclick="fetchProducts()"><div class="brand-logo">M</div> هایپرمارکت ملت</a>
       
       <div class="search-box">
         <input id="search" placeholder="نام محصول مورد نظر را جستجو کنید..." oninput="renderProducts()">
@@ -213,7 +213,7 @@
 <div id="toast" class="toast">پیام</div>
 
 <script>
-// ===== تنظیمات اتصال به سرور =====
+// ===== تنظیمات اتصال =====
 const API_URL = 'https://mellat-back.gerdoo.app';
 
 // ===== داده‌های موقت =====
@@ -250,17 +250,16 @@ async function fetchProducts() {
     if(!res.ok) throw new Error('خطا در دریافت محصولات');
     products = await res.json();
     renderProducts();
+    renderCats(); // برای آپدیت دسته‌بندی‌ها
   } catch (err) {
-    toast('خطا در اتصال به سرور. لطفاً اینترنت را بررسی کنید.');
-    console.error(err);
+    toast('خطا در اتصال به سرور فروشگاه.');
   }
 }
 
 function renderCats(){
-  const categories = ['میوه و سبزی','لبنیات','نان و غلات','نوشیدنی','تنقلات'];
-  let all = ['همه', ...categories];
+  const categories = ['همه','میوه و سبزی','لبنیات','نان و غلات','نوشیدنی','تنقلات'];
   const icons = ['🛍️','🥬','🥛','🥖','🧃','🍪'];
-  document.getElementById('cats').innerHTML = all.map((c,i) => 
+  document.getElementById('cats').innerHTML = categories.map((c,i) => 
     `<div class="cat ${activeCategory===c?'active':''}" onclick="setCategory('${c}')"><span>${icons[i]}</span>${c}</div>`
   ).join('');
 }
@@ -273,9 +272,7 @@ function renderProducts(){
   
   document.getElementById('products').innerHTML = list.map(p => `
     <article class="product">
-      <div class="pic">
-        ${p.image ? `<img src="${p.image}" alt="${p.name}">` : '📦'}
-      </div>
+      <div class="pic">${p.image ? `<img src="${p.image}" alt="${p.name}">` : '📦'}</div>
       <h3>${p.name}</h3>
       <div class="muted">موجودی: ${fa(p.stock)} عدد</div>
       <div class="product-foot">
@@ -370,10 +367,10 @@ function renderCartStep(){
         <div class="card">
           <h3>آدرس تحویل</h3>
           <div class="form-grid">
-            <div class="field full"><label>عنوان آدرس (مثلاً: خانه)</label><input type="text" id="addrTitle" value="خانه"></div>
+            <div class="field full"><label>عنوان آدرس</label><input type="text" id="addrTitle" value="خانه"></div>
             <div class="field"><label>استان</label><input type="text" id="addrProv" placeholder="تهران"></div>
             <div class="field"><label>شهر</label><input type="text" id="addrCity" placeholder="تهران"></div>
-            <div class="field full"><label>آدرس کامل (خیابان، کوچه، پلاک)</label><textarea id="addrFull" rows="3" placeholder="مثلاً: خیابان ولیعصر، کوچه بهار، پلاک ۱۲، واحد ۳"></textarea></div>
+            <div class="field full"><label>آدرس کامل</label><textarea id="addrFull" rows="3" placeholder="خیابان، کوچه، پلاک..."></textarea></div>
           </div>
         </div>
         <div class="card" style="height:fit-content">
@@ -392,28 +389,26 @@ function renderCartStep(){
     document.getElementById('modalBody').innerHTML = `
       <div class="checkout-layout">
         <div class="card">
-          <h3>۱. انتخاب روز تحویل</h3>
+          <h3>۱. انتخاب روز</h3>
           <div class="time-grid" style="grid-template-columns:repeat(4, 1fr)">
-            <div class="time-box active" onclick="selectTime(this, 'پنجشنبه ۱۵ آذر')"><b>پنجشنبه ۱۵ آذر</b><span>دارای ظرفیت</span></div>
-            <div class="time-box" onclick="selectTime(this, 'جمعه ۱۶ آذر')"><b>جمعه ۱۶ آذر</b><span>دارای ظرفیت</span></div>
-            <div class="time-box" onclick="selectTime(this, 'شنبه ۱۷ آذر')"><b>شنبه ۱۷ آذر</b><span>دارای ظرفیت</span></div>
-            <div class="time-box" onclick="selectTime(this, 'یکشنبه ۱۸ آذر')"><b>یکشنبه ۱۸ آذر</b><span>دارای ظرفیت</span></div>
+            <div class="time-box active" onclick="selectTime(this, 'پنجشنبه ۱۵ آذر')"><b>پنجشنبه ۱۵ آذر</b></div>
+            <div class="time-box" onclick="selectTime(this, 'جمعه ۱۶ آذر')"><b>جمعه ۱۶ آذر</b></div>
+            <div class="time-box" onclick="selectTime(this, 'شنبه ۱۷ آذر')"><b>شنبه ۱۷ آذر</b></div>
           </div>
-          <h3 style="margin-top:30px">۲. انتخاب بازه زمانی</h3>
+          <h3 style="margin-top:30px">۲. بازه زمانی</h3>
           <div class="time-grid">
-            <div class="time-box" onclick="selectTime(this, 'صبح (۰۸:۰۰ تا ۱۲:۰۰)')"><b>صبح</b><span>۰۸:۰۰ تا ۱۲:۰۰</span></div>
-            <div class="time-box active" onclick="selectTime(this, 'ظهر (۱۲:۰۰ تا ۱۶:۰۰)')"><b>ظهر</b><span>۱۲:۰۰ تا ۱۶:۰۰</span></div>
-            <div class="time-box" onclick="selectTime(this, 'عصر (۱۶:۰۰ تا ۲۰:۰۰)')"><b>عصر</b><span>۱۶:۰۰ تا ۲۰:۰۰</span></div>
+            <div class="time-box" onclick="selectTime(this, 'صبح (۸-۱۲)')"><b>صبح</b></div>
+            <div class="time-box active" onclick="selectTime(this, 'ظهر (۱۲-۱۶)')"><b>ظهر</b></div>
+            <div class="time-box" onclick="selectTime(this, 'عصر (۱۶-۲۰)')"><b>عصر</b></div>
           </div>
         </div>
         <div class="card" style="height:fit-content">
-          <h3>خلاصه ارسال</h3>
+          <h3>خلاصه</h3>
           <div class="summary-row"><span>آدرس</span><span style="font-size:11px">${selectedAddress.substring(0, 30)}...</span></div>
-          <div class="summary-row"><span>هزینه ارسال</span><span>${fa(delivery)} تومان</span></div>
           <div class="summary-row total"><span>مبلغ نهایی</span><span>${fa(total+delivery)} تومان</span></div>
           <div style="display:flex; gap:10px; margin-top:20px">
             <button class="btn soft" style="flex:1" onclick="currentStep=2;renderCartStep()">بازگشت</button>
-            <button class="btn" style="flex:2" onclick="submitOrder()">ثبت نهایی سفارش</button>
+            <button class="btn" style="flex:2" onclick="submitOrder()">ثبت سفارش</button>
           </div>
         </div>
       </div>`;
@@ -430,7 +425,7 @@ function saveAddressAndNext() {
   let prov = document.getElementById('addrProv').value.trim();
   let city = document.getElementById('addrCity').value.trim();
   let full = document.getElementById('addrFull').value.trim();
-  if(!prov || !city || full.length < 5) return toast('لطفاً آدرس را به طور کامل وارد کنید.');
+  if(!prov || !city || full.length < 5) return toast('لطفاً آدرس را کامل وارد کنید.');
   selectedAddress = `${prov}، ${city}، ${full}`;
   currentStep = 3; renderCartStep();
 }
@@ -477,7 +472,7 @@ async function submitOrder() {
   }
 }
 
-// ===== اعلان‌ها و پیگیری =====
+// ===== پیگیری سفارش =====
 async function showMyOrders() {
   let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
   if(!user) return toast('ابتدا وارد شوید.');
@@ -603,17 +598,14 @@ async function sendOTP() {
   tempUserPhone = phone;
   
   try {
-    // درخواست به سرور برای تولید OTP
     const res = await fetch(API_URL + '/api/send-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ phone })
     });
-    
     let data = await res.json();
     if(res.ok) {
-      generatedOTP = data.otp; // در واقعیت این کد پیامک می‌شود، اینجا شبیه‌سازی شده
-      alert(`📱 کد تایید شما: ${generatedOTP}\n(در نسخه واقعی پیامک می‌شود)`);
+      generatedOTP = data.otp;
+      alert(`📱 کد تایید شما: ${generatedOTP}\n(در واقعیت پیامک می‌شود)`);
       document.getElementById('otpSection').style.display = 'block';
     } else {
       toast(data.error || 'خطا در ارسال کد.');
@@ -634,8 +626,7 @@ async function verifyOTP() {
   
   try {
     const res = await fetch(API_URL + '/api/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ phone: tempUserPhone, name: name, pass: pass })
     });
     
@@ -661,8 +652,7 @@ async function loginWithPassword() {
   
   try {
     const res = await fetch(API_URL + '/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ phone, pass })
     });
     
@@ -684,7 +674,6 @@ async function loginWithPassword() {
 // ===== اجرای اولیه =====
 document.addEventListener('DOMContentLoaded', () => {
   fetchProducts();
-  renderCats();
   updateCartBadge();
   checkLoginState();
 });
