@@ -214,7 +214,7 @@
 
 <script>
 // ===== تنظیمات اتصال =====
-const API_URL = 'https://mellat-back.gerdoo.app';
+const API_URL = 'https://mellat-back-4dc949.gerdoo.app';
 
 // ===== داده‌های موقت =====
 let products = [];
@@ -250,9 +250,9 @@ async function fetchProducts() {
     if(!res.ok) throw new Error('خطا در دریافت محصولات');
     products = await res.json();
     renderProducts();
-    renderCats(); // برای آپدیت دسته‌بندی‌ها
   } catch (err) {
     toast('خطا در اتصال به سرور فروشگاه.');
+    console.error(err);
   }
 }
 
@@ -674,6 +674,7 @@ async function loginWithPassword() {
 // ===== اجرای اولیه =====
 document.addEventListener('DOMContentLoaded', () => {
   fetchProducts();
+  renderCats();
   updateCartBadge();
   checkLoginState();
 });
