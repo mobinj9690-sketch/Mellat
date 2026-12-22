@@ -81,7 +81,6 @@
     <div id="roleSelection">
       <button class="role-btn" onclick="selectRole('manager')"><span class="ico">👑</span> <b>مدیر کل</b></button>
       <button class="role-btn" onclick="selectRole('courier')"><span class="ico">🛵</span> <b>پیک</b></button>
-      <button class="role-btn" onclick="selectRole('developer')"><span class="ico">💻</span> <b>توسعه‌دهنده</b></button>
     </div>
     <div id="loginForm" style="display:none;">
       <div class="field" style="text-align:right;"><label>نام کاربری</label><input id="loginUser" type="text" style="direction:ltr; text-align:left;"></div>
@@ -122,7 +121,7 @@ function selectRole(r) {
   tempRole = r;
   document.getElementById('roleSelection').style.display = 'none';
   document.getElementById('loginForm').style.display = 'block';
-  document.getElementById('loginTitle').textContent = 'ورود ' + {manager:'مدیر کل', courier:'پیک', developer:'توسعه‌دهنده'}[r];
+  document.getElementById('loginTitle').textContent = 'ورود ' + {manager:'مدیر کل', courier:'پیک'}[r];
 }
 function backToRoles() {
   document.getElementById('roleSelection').style.display = 'block';
@@ -174,6 +173,8 @@ function renderSidebar() {
     menu = [
       {id:'dashboard', label:'📊 داشبورد'},
       {id:'orders', label:'📦 سفارش‌ها'},
+      {id:'products', label:'🛍️ محصولات'},
+      {id:'categories', label:'📑 دسته‌بندی‌ها'},
       {id:'customers', label:'👥 مشتری‌ها'},
       {id:'coupons', label:'🎟️ کدهای تخفیف'},
       {id:'couriers', label:'🛵 مدیریت پیک‌ها'},
@@ -185,8 +186,6 @@ function renderSidebar() {
       {id:'courier-orders', label:'🛵 سفارش‌های من'},
       {id:'notifications', label:'🔔 اعلان‌ها', badge: unreadCount}
     ];
-  } else {
-    menu = [{id:'dev-products', label:'📦 مدیریت محصولات'}, {id:'dev-cats', label:'📑 دسته‌بندی‌ها'}];
   }
   document.getElementById('sidebarMenu').innerHTML = menu.map((m, i) => 
     `<button class="nav-item ${i===0?'active':''}" onclick="navigate('${m.id}', this)">
@@ -201,19 +200,18 @@ function navigate(pageId, btn) {
   document.getElementById('mainContent').innerHTML = '';
   if(pageId === 'dashboard') loadDashboard();
   else if(pageId === 'orders') renderAdminOrders();
+  else if(pageId === 'products') renderProducts();
+  else if(pageId === 'categories') renderCategories();
   else if(pageId === 'customers') renderCustomers();
   else if(pageId === 'coupons') renderCoupons();
   else if(pageId === 'couriers') renderCouriers();
   else if(pageId === 'notifications') renderNotifications();
   else if(pageId === 'settings') renderSettings();
   else if(pageId === 'courier-orders') renderCourierOrders();
-  else if(pageId === 'dev-products') renderDevProducts();
-  else if(pageId === 'dev-cats') renderDevCats();
 }
 
 function loadDashboard() {
   if(role === 'courier') return renderCourierOrders();
-  if(role === 'developer') return renderDevProducts();
   
   let todayStr = new Date().toLocaleDateString('fa-IR');
   let todayOrders = orders.filter(o => o.date === todayStr);
@@ -485,20 +483,18 @@ function renderCourierOrders() {
   `;
 }
 
-// ================== مدیریت محصولات (توسعه‌دهنده) ==================
-function renderDevProducts() {
+// ================== محصولات ==================
+function renderProducts() {
   document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت محصولات</h2>
-    <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
-      <button class="btn" onclick="openProductForm()">+ افزودن</button>
-      <button class="btn soft" onclick="openSnappUpload()">📤 آپلود CSV اسنپ بارکد</button>
-    </div>
+    <button class="btn" onclick="openProductForm()" style="margin-bottom:20px;">+ افزودن محصول</button>
     <div class="card"><table>
-      <tr><th>عکس</th><th>نام</th><th>بارکد</th><th>قیمت</th><th>موجودی</th><th>حذف</th></tr>
+      <tr><th>عکس</th><th>نام</th><th>بارکد</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>حذف</th></tr>
       ${products.map(p => `<tr>
         <td>${p.image ? `<img src="${p.image}" style="width:40px; height:40px; object-fit:cover; border-radius:6px;">` : '📦'}</td>
         <td>${p.name}</td>
         <td style="direction:ltr; text-align:left; font-size:11px;">${p.barcode || '—'}</td>
+        <td>${p.cat || '—'}</td>
         <td>${fa(p.price)}</td>
         <td>${fa(p.stock)}</td>
         <td><button class="btn danger btn-sm" onclick="deleteProduct(${p.id})">حذف</button></td>
@@ -517,11 +513,13 @@ function openProductForm() {
     <div class="field"><label>قیمت</label><input id="f-price" type="number"></div>
     <div class="field"><label>موجودی</label><input id="f-stock" type="number"></div>
     <div class="field"><label>دسته</label>
-      <select id="f-cat">${categories.map(c => `<option>${c.name}</option>`).join('')}</select>
+      <select id="f-cat">
+        ${categories.map(c => `<option value="${c.name}">${c.icon ? c.icon + ' ' : ''}${c.name}</option>`).join('')}
+      </select>
     </div>
     <div class="field">
-      <label>بارکد (اسکن کنید یا دستی وارد کنید)</label>
-      <input id="f-barcode" placeholder="بارکد را اسکن کنید" 
+      <label>بارکد</label>
+      <input id="f-barcode" placeholder="بارکد را اسکن یا وارد کنید" 
              style="direction:ltr; text-align:left;"
              onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupBarcode();}">
       <small id="barcode-status" style="font-size:11px; color:#718078;"></small>
@@ -531,7 +529,17 @@ function openProductForm() {
     <button class="btn soft" onclick="closeModal()">انصراف</button>
   `;
   document.getElementById('modalOverlay').classList.add('open');
-  setTimeout(() => document.getElementById('f-barcode')?.focus(), 100);
+  setTimeout(() => {
+    const bc = document.getElementById('f-barcode');
+    if (!bc) return;
+    bc.focus();
+    let barcodeTimer = null;
+    bc.addEventListener('input', function() {
+      clearTimeout(barcodeTimer);
+      const val = this.value.trim();
+      if (val.length >= 8) barcodeTimer = setTimeout(() => lookupBarcode(), 500);
+    });
+  }, 100);
 }
 
 async function lookupBarcode() {
@@ -548,15 +556,13 @@ async function lookupBarcode() {
       document.getElementById('f-price').value = p.price;
       document.getElementById('f-stock').value = p.stock;
       if (p.cat) document.getElementById('f-cat').value = p.cat;
-      status.textContent = '✅ محصول یافت شد — فرم پر شد (در حال ویرایش)';
+      status.textContent = '✅ محصول یافت شد — فرم پر شد';
       status.style.color = '#17543b';
     } else {
-      status.textContent = 'بارکد جدید است — اطلاعات محصول را وارد کنید.';
+      status.textContent = 'بارکد جدید است — اطلاعات را وارد کنید';
       status.style.color = '#c94750';
     }
-  } catch (err) {
-    status.textContent = 'خطا در جستجو';
-  }
+  } catch (err) { status.textContent = 'خطا در جستجو'; }
 }
 
 function previewImage(input) {
@@ -585,77 +591,106 @@ async function saveProduct() {
       })
     });
     const data = await res.json();
-    if (!res.ok) {
-      alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
-      return;
-    }
-    closeModal(); await fetchData(); renderDevProducts();
-  } catch (err) {
-    alert('خطا در ارتباط با سرور.');
-  }
+    if (!res.ok) return alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
+    closeModal(); await fetchData(); renderProducts();
+  } catch (err) { alert('خطا در ارتباط با سرور.'); }
 }
 
 async function deleteProduct(id) {
+  if(!confirm('این محصول حذف شود؟')) return;
   await fetch(API_URL + '/api/products/' + id, { method: 'DELETE' });
-  await fetchData(); renderDevProducts();
+  await fetchData(); renderProducts();
 }
 
-function renderDevCats() {
+// ================== دسته‌بندی‌ها ==================
+function renderCategories() {
   document.getElementById('mainContent').innerHTML = `
-    <h2>دسته‌بندی‌ها</h2>
-    <div class="card">
-      ${categories.map(c => `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #eee;">
-        <span>${c.name}</span>
-        <button class="btn danger btn-sm" onclick="deleteCat(${c.id})">حذف</button>
-      </div>`).join('')}
-      <div style="margin-top:20px; display:flex; gap:10px;">
-        <input id="newCat" placeholder="نام دسته" style="flex:1; padding:10px; border:1px solid #ddd; border-radius:8px;">
-        <button class="btn" onclick="addCat()">افزودن</button>
-      </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <h2>مدیریت دسته‌بندی‌ها</h2>
+      <button class="btn" onclick="openCategoryForm()">+ افزودن دسته</button>
     </div>
+    <div class="card"><table>
+      <tr><th>آیکون</th><th>نام دسته</th><th>عملیات</th></tr>
+      ${categories.length ? categories.map(c => `<tr>
+        <td style="font-size:24px;">${c.icon || '📁'}</td>
+        <td>${c.name}</td>
+        <td>
+          <button class="btn soft btn-sm" onclick="editCategory(${c.id})">ویرایش</button>
+          <button class="btn danger btn-sm" onclick="deleteCategory(${c.id})">حذف</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="3" style="text-align:center; color:#888;">دسته‌بندی‌ای ثبت نشده است.</td></tr>'}
+    </table></div>
   `;
 }
 
-async function addCat() {
-  await fetch(API_URL + '/api/categories', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ name: document.getElementById('newCat').value })
-  });
-  await fetchData(); renderDevCats();
-}
-
-async function deleteCat(id) {
-  await fetch(API_URL + '/api/categories/' + id, { method: 'DELETE' });
-  await fetchData(); renderDevCats();
-}
-
-// ================== آپلود CSV اسنپ بارکد ==================
-function openSnappUpload() {
+function openCategoryForm() {
   document.getElementById('modalContent').innerHTML = `
-    <h3>آپلود فایل CSV اسنپ بارکد</h3>
-    <p style="font-size:12px; color:#666; margin-bottom:15px;">
-      از پنل اسنپ بارکد، بخش کالاها → خروجی CSV یا Excel دانلود کنید و اینجا آپلود کنید.
-    </p>
-    <div class="field"><label>فایل CSV</label><input type="file" id="snappFile" accept=".csv"></div>
-    <button class="btn" onclick="uploadSnappCsv()">شروع آپلود</button>
+    <h3>افزودن دسته‌بندی جدید</h3>
+    <div class="field">
+      <label>نام دسته</label>
+      <input id="cat-name" placeholder="مثلاً لبنیات">
+    </div>
+    <div class="field">
+      <label>آیکون (ایموجی یا آدرس تصویر)</label>
+      <input id="cat-icon" placeholder="مثلاً 🥛 یا https://.../icon.png" value="📁">
+      <small style="font-size:11px; color:#718078;">می‌توانید ایموجی (مثل 🥛 🍞 🧃) یا لینک تصویر وارد کنید</small>
+    </div>
+    <button class="btn" onclick="saveCategory()">ذخیره</button>
+    <button class="btn soft" onclick="closeModal()">انصراف</button>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('cat-name')?.focus(), 100);
+}
+
+async function saveCategory() {
+  const name = document.getElementById('cat-name').value.trim();
+  const icon = document.getElementById('cat-icon').value.trim() || null;
+  if (!name) return alert('نام دسته را وارد کنید.');
+  const res = await fetch(API_URL + '/api/categories', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ name, icon })
+  });
+  const data = await res.json();
+  if (!res.ok) return alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
+  closeModal(); await fetchData(); renderCategories();
+}
+
+function editCategory(id) {
+  const c = categories.find(x => x.id == id);
+  if (!c) return;
+  document.getElementById('modalContent').innerHTML = `
+    <h3>ویرایش دسته‌بندی</h3>
+    <div class="field">
+      <label>نام دسته</label>
+      <input id="cat-name" value="${c.name}">
+    </div>
+    <div class="field">
+      <label>آیکون</label>
+      <input id="cat-icon" value="${c.icon || ''}" placeholder="مثلاً 🥛 یا لینک تصویر">
+    </div>
+    <button class="btn" onclick="updateCategory(${id})">ذخیره تغییرات</button>
     <button class="btn soft" onclick="closeModal()">انصراف</button>
   `;
   document.getElementById('modalOverlay').classList.add('open');
 }
 
-async function uploadSnappCsv() {
-  const file = document.getElementById('snappFile').files[0];
-  if (!file) return alert('فایل را انتخاب کنید');
-  const formData = new FormData();
-  formData.append('file', file);
-  try {
-    const res = await fetch(API_URL + '/api/import-snapp', { method: 'POST', body: formData });
-    const data = await res.json();
-    if (res.ok) {
-      alert(`✅ ${fa(data.inserted)} جدید، ${fa(data.updated)} به‌روزرسانی، ${fa(data.skipped)} رد شده`);
-      closeModal(); await fetchData(); renderDevProducts();
-    } else alert('خطا: ' + data.error);
-  } catch (err) { alert('خطا در آپلود فایل'); }
+async function updateCategory(id) {
+  const name = document.getElementById('cat-name').value.trim();
+  const icon = document.getElementById('cat-icon').value.trim() || null;
+  if (!name) return alert('نام دسته را وارد کنید.');
+  const res = await fetch(API_URL + '/api/categories/' + id, {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ name, icon })
+  });
+  const data = await res.json();
+  if (!res.ok) return alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
+  closeModal(); await fetchData(); renderCategories();
+}
+
+async function deleteCategory(id) {
+  if(!confirm('این دسته حذف شود؟ (محصولات این دسته حذف نمی‌شوند، فقط بدون دسته می‌مانند)')) return;
+  await fetch(API_URL + '/api/categories/' + id, { method: 'DELETE' });
+  await fetchData(); renderCategories();
 }
 
 function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
