@@ -31,7 +31,6 @@
   .search-box input{flex:1;padding:11px 14px;border:0;background:transparent;min-width:0;font-size:13px;}
   .search-box button{background:var(--blue);color:#fff;padding:0 16px;font-weight:bold;}
 
-  /* ===== اسلایدر بنر شبیه اوکالا ===== */
   .banner-slider{margin:18px 0;overflow:hidden;}
   .banner-track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;scrollbar-width:none;}
   .banner-track::-webkit-scrollbar{display:none;}
@@ -48,8 +47,7 @@
   .cat-card.active .cat-pic{border-color:var(--orange);transform:scale(1.06);}
   .cat-card.active span{color:var(--orange);}
 
-  /* ===== بنر تخفیف (رنگ از تنظیمات) ===== */
-  .promo-banner{border-radius:20px;padding:18px;margin:16px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;}
+  .promo-banner{border-radius:20px;padding:18px;margin:16px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;background-size:cover;background-position:center;}
   .promo-title{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;}
   .promo-title span{background:rgba(255,255,255,.2);border-radius:8px;padding:2px 8px;font-size:11px;}
   .timer{display:flex;gap:6px;direction:ltr;margin-top:8px;}
@@ -73,7 +71,6 @@
   .old-price{font-size:10px;color:#9ca3af;text-decoration:line-through;}
   .add-btn{background:var(--orange);color:#fff;width:34px;height:34px;border-radius:10px;font-size:19px;font-weight:bold;display:grid;place-items:center;}
 
-  /* ===== نوار پایین ===== */
   .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 0 10px;z-index:200;box-shadow:0 -4px 16px rgba(0,0,0,.05);}
   .bottom-nav button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#8a8a8a;font-weight:bold;padding:4px 12px;}
   .bottom-nav button .nav-ico{font-size:20px;}
@@ -167,7 +164,6 @@
 </header>
 
 <main class="wrap">
-  <!-- اسلایدر بنر -->
   <div class="banner-slider" id="sliderWrap" style="display:none;">
     <div class="banner-track" id="sliderTrack"></div>
   </div>
@@ -184,7 +180,7 @@
         <div class="timer-box">۰۰<small>ثانیه</small></div>
       </div>
     </div>
-    <div style="font-size:52px;">🎁</div>
+    <div style="font-size:52px;" id="promoEmoji">🎁</div>
   </div>
 
   <div class="section-head">
@@ -240,20 +236,30 @@ function togglePw(id, btn) {
   else { el.type = 'password'; btn.textContent = '👁'; }
 }
 
+// ===== تایمر (بر اساس ساعت/دقیقه/ثانیه تنظیم‌شده توسط مدیر) =====
+let timerInterval = null;
 function startTimer() {
-  setInterval(() => {
-    const now = new Date(), end = new Date(); end.setHours(23,59,59,999);
-    let diff = Math.floor((end - now) / 1000); if (diff < 0) diff = 0;
-    const h = Math.floor(diff/3600), m = Math.floor((diff%3600)/60), s = diff%60;
+  if (timerInterval) clearInterval(timerInterval);
+  const h = Number(settingsMap.timer_hour || 23);
+  const m = Number(settingsMap.timer_min || 59);
+  const s = Number(settingsMap.timer_sec || 59);
+
+  timerInterval = setInterval(() => {
+    const now = new Date();
+    const end = new Date();
+    end.setHours(h, m, s, 0);
+    // اگر زمان گذشته باشد، برای فردا تنظیم کن
+    if (end <= now) end.setDate(end.getDate() + 1);
+    let diff = Math.floor((end - now) / 1000);
+    const hh = Math.floor(diff/3600), mm = Math.floor((diff%3600)/60), ss = diff%60;
     const el = document.getElementById('timer');
     if (el) el.innerHTML = `
-      <div class="timer-box">${String(h).padStart(2,'0')}<small>ساعت</small></div>
-      <div class="timer-box">${String(m).padStart(2,'0')}<small>دقیقه</small></div>
-      <div class="timer-box">${String(s).padStart(2,'0')}<small>ثانیه</small></div>`;
+      <div class="timer-box">${String(hh).padStart(2,'0')}<small>ساعت</small></div>
+      <div class="timer-box">${String(mm).padStart(2,'0')}<small>دقیقه</small></div>
+      <div class="timer-box">${String(ss).padStart(2,'0')}<small>ثانیه</small></div>`;
   }, 1000);
 }
 
-// ===== بنرها (اسلاید افقی شبیه اوکالا) =====
 async function fetchBanners() {
   try { banners = await (await fetch(API_URL + '/api/banners')).json(); renderBanners(); }
   catch { banners = []; }
@@ -266,7 +272,6 @@ function renderBanners() {
   track.innerHTML = banners.map(b => `<div class="banner-card">${b.image ? `<img src="${b.image}" alt="">` : ''}</div>`).join('');
 }
 
-// ===== تنظیمات =====
 async function fetchSettings() {
   try {
     const list = await (await fetch(API_URL + '/api/settings')).json();
@@ -278,13 +283,28 @@ function applySettings() {
   const title = settingsMap.timer_title || 'تخفیف‌های ویژه';
   const percent = Number(settingsMap.timer_percent || 0);
   const bg = settingsMap.timer_bg || '#c8102e';
-  document.getElementById('promoTitle').innerHTML = `🔥 ${title} <span id="promoPercent">${fa(percent)}%</span>`;
-  document.getElementById('promoBanner').style.background = bg;
+  const bgImage = settingsMap.timer_bg_image || '';
+
+  const banner = document.getElementById('promoBanner');
+  const promoTitle = document.getElementById('promoTitle');
+  const promoEmoji = document.getElementById('promoEmoji');
+
+  if (bgImage) {
+    // حالت بکگراند تصویری: عنوان، ایموجی و رنگ حذف می‌شوند
+    banner.style.background = `url('${bgImage}') center/cover no-repeat`;
+    promoTitle.style.display = 'none';
+    promoEmoji.style.display = 'none';
+  } else {
+    banner.style.background = bg;
+    promoTitle.style.display = 'flex';
+    promoEmoji.style.display = 'block';
+    promoTitle.innerHTML = `🔥 ${title} <span id="promoPercent">${fa(percent)}%</span>`;
+  }
   window._globalDiscount = percent;
   renderProducts();
+  startTimer();
 }
 
-// ===== محصولات =====
 async function fetchProducts() {
   try {
     products = await (await fetch(API_URL + '/api/products')).json();
@@ -332,9 +352,6 @@ function renderProducts() {
   }).join('') || '<p style="grid-column:1/-1;text-align:center;color:#888;padding:30px;">محصولی یافت نشد.</p>';
 }
 
-function updateCartBadge() {
-  document.getElementById('cartCount') && (document.getElementById('cartCount').textContent = fa(Object.values(cart).reduce((a,b) => a+b, 0)));
-}
 function addToCart(id) {
   let p = products.find(x => x.id == id);
   if (p && p.stock > (cart[id]||0)) {
@@ -417,16 +434,7 @@ function renderCartStep() {
 
         <div class="card">
           <h3>زمان ارسال</h3>
-          <div class="time-grid" style="grid-template-columns:repeat(3,1fr)">
-            <div class="time-box active" onclick="selectTime(this, 'پنجشنبه ۱۵ آذر')"><b>پنجشنبه ۱۵ آذر</b></div>
-            <div class="time-box" onclick="selectTime(this, 'جمعه ۱۶ آذر')"><b>جمعه ۱۶ آذر</b></div>
-            <div class="time-box" onclick="selectTime(this, 'شنبه ۱۷ آذر')"><b>شنبه ۱۷ آذر</b></div>
-          </div>
-          <div class="time-grid" style="margin-top:10px;">
-            <div class="time-box" onclick="selectTime(this, 'صبح (۸-۱۲)')"><b>صبح</b></div>
-            <div class="time-box active" onclick="selectTime(this, 'ظهر (۱۲-۱۶)')"><b>ظهر</b></div>
-            <div class="time-box" onclick="selectTime(this, 'عصر (۱۶-۲۰)')"><b>عصر</b></div>
-          </div>
+          <div id="deliveryTimeOptions">در حال بارگذاری...</div>
         </div>
       </div>
 
@@ -447,6 +455,37 @@ function renderCartStep() {
       </div>
     </div>`;
   loadAddresses();
+  loadDeliveryTimeOptions();
+}
+
+// ===== زمان ارسال (بر اساس تنظیمات مدیر کل) =====
+function loadDeliveryTimeOptions() {
+  const box = document.getElementById('deliveryTimeOptions');
+  if (!box) return;
+
+  let days = [];
+  let slots = [];
+  try { days = JSON.parse(settingsMap.delivery_days || '[]'); } catch {}
+  try { slots = JSON.parse(settingsMap.delivery_slots || '[]'); } catch {}
+  const instant = settingsMap.instant_delivery === 'true';
+
+  let html = '';
+
+  if (instant) {
+    html += `<div class="time-box" onclick="selectTime(this, 'ارسال آنی')"><b>⚡ ارسال آنی</b><span>سریع‌ترین زمان ممکن</span></div>`;
+  }
+  if (days.length) {
+    html += `<h4 style="margin:14px 0 6px;font-size:13px;">انتخاب روز</h4><div class="time-grid" style="grid-template-columns:repeat(3,1fr)">`;
+    html += days.map(d => `<div class="time-box" onclick="selectTime(this, '${d}')"><b>${d}</b></div>`).join('');
+    html += `</div>`;
+  }
+  if (slots.length) {
+    html += `<h4 style="margin:14px 0 6px;font-size:13px;">بازه زمانی</h4><div class="time-grid">`;
+    html += slots.map(s => `<div class="time-box" onclick="selectTime(this, '${s}')"><b>${s}</b></div>`).join('');
+    html += `</div>`;
+  }
+  if (!html) html = '<p style="color:#888;font-size:12px;">زمان ارسالی تنظیم نشده است.</p>';
+  box.innerHTML = html;
 }
 
 async function loadAddresses() {
@@ -842,7 +881,7 @@ function logout() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  fetchProducts(); fetchBanners(); fetchSettings(); startTimer();
+  fetchProducts(); fetchBanners(); fetchSettings();
 });
 </script>
 </body>
