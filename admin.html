@@ -485,15 +485,22 @@ function renderCourierOrders() {
   `;
 }
 
+// ================== مدیریت محصولات (توسعه‌دهنده) ==================
 function renderDevProducts() {
   document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت محصولات</h2>
-    <button class="btn" onclick="openProductForm()" style="margin-bottom:20px;">+ افزودن</button>
+    <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+      <button class="btn" onclick="openProductForm()">+ افزودن</button>
+      <button class="btn soft" onclick="openSnappUpload()">📤 آپلود CSV اسنپ بارکد</button>
+    </div>
     <div class="card"><table>
-      <tr><th>عکس</th><th>نام</th><th>قیمت</th><th>حذف</th></tr>
+      <tr><th>عکس</th><th>نام</th><th>بارکد</th><th>قیمت</th><th>موجودی</th><th>حذف</th></tr>
       ${products.map(p => `<tr>
         <td>${p.image ? `<img src="${p.image}" style="width:40px; height:40px; object-fit:cover; border-radius:6px;">` : '📦'}</td>
-        <td>${p.name}</td><td>${fa(p.price)}</td>
+        <td>${p.name}</td>
+        <td style="direction:ltr; text-align:left; font-size:11px;">${p.barcode || '—'}</td>
+        <td>${fa(p.price)}</td>
+        <td>${fa(p.stock)}</td>
         <td><button class="btn danger btn-sm" onclick="deleteProduct(${p.id})">حذف</button></td>
       </tr>`).join('')}
     </table></div>
@@ -501,6 +508,7 @@ function renderDevProducts() {
 }
 
 let tempImageBase64 = '';
+
 function openProductForm() {
   tempImageBase64 = '';
   document.getElementById('modalContent').innerHTML = `
@@ -511,11 +519,44 @@ function openProductForm() {
     <div class="field"><label>دسته</label>
       <select id="f-cat">${categories.map(c => `<option>${c.name}</option>`).join('')}</select>
     </div>
+    <div class="field">
+      <label>بارکد (اسکن کنید یا دستی وارد کنید)</label>
+      <input id="f-barcode" placeholder="بارکد را اسکن کنید" 
+             style="direction:ltr; text-align:left;"
+             onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupBarcode();}">
+      <small id="barcode-status" style="font-size:11px; color:#718078;"></small>
+    </div>
     <div class="field"><label>عکس</label><input type="file" id="f-image" accept="image/*" onchange="previewImage(this)"><div id="img-preview"></div></div>
     <button class="btn" onclick="saveProduct()">ذخیره</button>
     <button class="btn soft" onclick="closeModal()">انصراف</button>
   `;
   document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('f-barcode')?.focus(), 100);
+}
+
+async function lookupBarcode() {
+  const code = document.getElementById('f-barcode').value.trim();
+  if (!code) return;
+  const status = document.getElementById('barcode-status');
+  status.textContent = 'در حال جستجو...';
+  status.style.color = '#718078';
+  try {
+    const res = await fetch(API_URL + '/api/products/barcode/' + encodeURIComponent(code));
+    if (res.ok) {
+      const p = await res.json();
+      document.getElementById('f-name').value = p.name;
+      document.getElementById('f-price').value = p.price;
+      document.getElementById('f-stock').value = p.stock;
+      if (p.cat) document.getElementById('f-cat').value = p.cat;
+      status.textContent = '✅ محصول یافت شد — فرم پر شد (در حال ویرایش)';
+      status.style.color = '#17543b';
+    } else {
+      status.textContent = 'بارکد جدید است — اطلاعات محصول را وارد کنید.';
+      status.style.color = '#c94750';
+    }
+  } catch (err) {
+    status.textContent = 'خطا در جستجو';
+  }
 }
 
 function previewImage(input) {
@@ -530,17 +571,28 @@ function previewImage(input) {
 }
 
 async function saveProduct() {
-  await fetch(API_URL + '/api/products', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ 
-      name: document.getElementById('f-name').value,
-      price: Number(document.getElementById('f-price').value),
-      stock: Number(document.getElementById('f-stock').value),
-      cat: document.getElementById('f-cat').value,
-      image: tempImageBase64
-    })
-  });
-  closeModal(); await fetchData(); renderDevProducts();
+  const barcode = document.getElementById('f-barcode').value.trim() || null;
+  try {
+    const res = await fetch(API_URL + '/api/products', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ 
+        name: document.getElementById('f-name').value,
+        price: Number(document.getElementById('f-price').value),
+        stock: Number(document.getElementById('f-stock').value),
+        cat: document.getElementById('f-cat').value,
+        image: tempImageBase64,
+        barcode: barcode
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
+      return;
+    }
+    closeModal(); await fetchData(); renderDevProducts();
+  } catch (err) {
+    alert('خطا در ارتباط با سرور.');
+  }
 }
 
 async function deleteProduct(id) {
@@ -575,6 +627,35 @@ async function addCat() {
 async function deleteCat(id) {
   await fetch(API_URL + '/api/categories/' + id, { method: 'DELETE' });
   await fetchData(); renderDevCats();
+}
+
+// ================== آپلود CSV اسنپ بارکد ==================
+function openSnappUpload() {
+  document.getElementById('modalContent').innerHTML = `
+    <h3>آپلود فایل CSV اسنپ بارکد</h3>
+    <p style="font-size:12px; color:#666; margin-bottom:15px;">
+      از پنل اسنپ بارکد، بخش کالاها → خروجی CSV یا Excel دانلود کنید و اینجا آپلود کنید.
+    </p>
+    <div class="field"><label>فایل CSV</label><input type="file" id="snappFile" accept=".csv"></div>
+    <button class="btn" onclick="uploadSnappCsv()">شروع آپلود</button>
+    <button class="btn soft" onclick="closeModal()">انصراف</button>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+async function uploadSnappCsv() {
+  const file = document.getElementById('snappFile').files[0];
+  if (!file) return alert('فایل را انتخاب کنید');
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const res = await fetch(API_URL + '/api/import-snapp', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (res.ok) {
+      alert(`✅ ${fa(data.inserted)} جدید، ${fa(data.updated)} به‌روزرسانی، ${fa(data.skipped)} رد شده`);
+      closeModal(); await fetchData(); renderDevProducts();
+    } else alert('خطا: ' + data.error);
+  } catch (err) { alert('خطا در آپلود فایل'); }
 }
 
 function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
