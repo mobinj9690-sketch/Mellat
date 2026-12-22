@@ -28,11 +28,22 @@ async function upgradeDB() {
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'customer';`);
     await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier VARCHAR(100);`);
     await pool.query(`ALTER TABLE couriers ALTER COLUMN username TYPE VARCHAR(255);`);
-    
-    // ===== تغییرات بارکد و آیکون دسته‌بندی =====
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS barcode VARCHAR(50);`);
     await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode) WHERE barcode IS NOT NULL;`);
     await pool.query(`ALTER TABLE categories ADD COLUMN IF NOT EXISTS icon TEXT;`);
+
+    // ===== جدول بنرها (اسلایدر) =====
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS banners (
+        id SERIAL PRIMARY KEY,
+        title VARCHAR(255),
+        subtitle VARCHAR(255),
+        image TEXT,
+        bg VARCHAR(50) DEFAULT '#17543b',
+        active BOOLEAN DEFAULT true,
+        sort_order INTEGER DEFAULT 0
+      );
+    `);
 
     const adminCheck = await pool.query("SELECT * FROM users WHERE phone = 'admin'");
     if (adminCheck.rows.length === 0) {
@@ -118,6 +129,48 @@ app.put('/api/categories/:id', async (req, res) => {
 
 app.delete('/api/categories/:id', async (req, res) => {
   try { await pool.query('DELETE FROM categories WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
+  catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// ================== بنرها (اسلایدر) ==================
+app.get('/api/banners', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM banners WHERE active = true ORDER BY sort_order ASC, id ASC');
+    res.json(result.rows);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.get('/api/banners/all', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM banners ORDER BY sort_order ASC, id ASC');
+    res.json(result.rows);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/banners', async (req, res) => {
+  const { title, subtitle, image, bg, sort_order } = req.body;
+  try {
+    await pool.query(
+      'INSERT INTO banners (title, subtitle, image, bg, sort_order) VALUES ($1,$2,$3,$4,$5)',
+      [title, subtitle, image, bg || '#17543b', sort_order || 0]
+    );
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.put('/api/banners/:id', async (req, res) => {
+  const { title, subtitle, image, bg, active, sort_order } = req.body;
+  try {
+    await pool.query(
+      'UPDATE banners SET title=$1, subtitle=$2, image=$3, bg=$4, active=$5, sort_order=$6 WHERE id=$7',
+      [title, subtitle, image, bg, active, sort_order || 0, req.params.id]
+    );
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.delete('/api/banners/:id', async (req, res) => {
+  try { await pool.query('DELETE FROM banners WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
