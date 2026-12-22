@@ -29,9 +29,10 @@ async function upgradeDB() {
     await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier VARCHAR(100);`);
     await pool.query(`ALTER TABLE couriers ALTER COLUMN username TYPE VARCHAR(255);`);
     
-    // ===== تغییرات بارکد =====
+    // ===== تغییرات بارکد و آیکون دسته‌بندی =====
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS barcode VARCHAR(50);`);
     await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode) WHERE barcode IS NOT NULL;`);
+    await pool.query(`ALTER TABLE categories ADD COLUMN IF NOT EXISTS icon TEXT;`);
 
     const adminCheck = await pool.query("SELECT * FROM users WHERE phone = 'admin'");
     if (adminCheck.rows.length === 0) {
@@ -50,7 +51,6 @@ app.get('/api/products', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// جستجو با بارکد — هم GET هم POST (برای بارکدخوان‌های اینترنتی)
 app.all('/api/products/barcode/:code', async (req, res) => {
   const code = req.params.code || req.body?.barcode || req.query?.code;
   if (!code) return res.status(400).json({ error: 'بارکد ارسال نشد' });
@@ -61,7 +61,6 @@ app.all('/api/products/barcode/:code', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// جستجو با بارکد از طریق query string — برای دستگاه‌هایی که POST با body می‌فرستند
 app.post('/api/products/lookup', async (req, res) => {
   const { barcode } = req.body;
   if (!barcode) return res.status(400).json({ error: 'بارکد ارسال نشد' });
@@ -86,32 +85,6 @@ app.post('/api/products', async (req, res) => {
   }
 });
 
-// سینک گروهی (Upsert) از پوز یا بارکدخوان اینترنتی
-app.post('/api/products/sync', async (req, res) => {
-  const items = Array.isArray(req.body) ? req.body : [req.body];
-  let inserted = 0, updated = 0, skipped = 0;
-  try {
-    for (const p of items) {
-      if (!p.barcode) { skipped++; continue; }
-      const exist = await pool.query('SELECT id FROM products WHERE barcode = $1', [String(p.barcode)]);
-      if (exist.rows.length > 0) {
-        await pool.query(
-          'UPDATE products SET name=$1, price=$2, stock=$3, cat=COALESCE($4, cat) WHERE barcode=$5',
-          [p.name, p.price, p.stock, p.cat || null, String(p.barcode)]
-        );
-        updated++;
-      } else {
-        await pool.query(
-          'INSERT INTO products (name, cat, price, stock, image, barcode) VALUES ($1,$2,$3,$4,$5,$6)',
-          [p.name, p.cat || 'عمومی', p.price, p.stock, p.image || null, String(p.barcode)]
-        );
-        inserted++;
-      }
-    }
-    res.json({ success: true, inserted, updated, skipped });
-  } catch (err) { res.status(500).json({ error: err.message }); }
-});
-
 app.delete('/api/products/:id', async (req, res) => {
   try { await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -119,18 +92,36 @@ app.delete('/api/products/:id', async (req, res) => {
 
 // ================== دسته‌بندی‌ها ==================
 app.get('/api/categories', async (req, res) => {
-  try { const result = await pool.query('SELECT * FROM categories'); res.json(result.rows); } 
+  try { const result = await pool.query('SELECT * FROM categories ORDER BY id ASC'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.post('/api/categories', async (req, res) => {
-  try { await pool.query('INSERT INTO categories (name) VALUES ($1)', [req.body.name]); res.json({ success: true }); } 
-  catch (err) { res.status(500).json({ error: err.message }); }
+  const { name, icon } = req.body;
+  if (!name) return res.status(400).json({ error: 'نام دسته الزامی است' });
+  try {
+    await pool.query('INSERT INTO categories (name, icon) VALUES ($1, $2)', [name, icon || null]);
+    res.json({ success: true });
+  } catch (err) {
+    if (err.code === '23505') return res.status(400).json({ error: 'این نام دسته قبلاً وجود دارد' });
+    res.status(500).json({ error: err.message });
+  }
 });
+
+app.put('/api/categories/:id', async (req, res) => {
+  const { name, icon } = req.body;
+  try {
+    await pool.query('UPDATE categories SET name = $1, icon = $2 WHERE id = $3', [name, icon || null, req.params.id]);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 app.delete('/api/categories/:id', async (req, res) => {
   try { await pool.query('DELETE FROM categories WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ================== مشتری‌ها و ورود ==================
 app.get('/api/customers', async (req, res) => {
   try { 
     const result = await pool.query("SELECT id, phone, name FROM users WHERE role = 'customer' ORDER BY id DESC"); 
@@ -138,12 +129,10 @@ app.get('/api/customers', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// ================== ورود ==================
 app.post('/api/login', async (req, res) => {
   const { user, pass, role } = req.body;
   try {
     if (role === 'manager' && user === 'admin' && pass === '5329301') return res.json({ success: true, name: 'مدیر کل', role: 'manager' });
-    if (role === 'developer' && user === 'mobinj' && pass === '91173330') return res.json({ success: true, name: 'توسعه‌دهنده', role: 'developer' });
     
     if (role === 'courier') {
       const result = await pool.query('SELECT * FROM couriers WHERE username = $1 AND pass = $2', [user, pass]);
@@ -197,6 +186,7 @@ app.post('/api/orders', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.get('/api/orders', async (req, res) => {
   const { user } = req.query;
   try {
@@ -206,6 +196,7 @@ app.get('/api/orders', async (req, res) => {
     res.json(result.rows);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.put('/api/orders/:id/status', async (req, res) => {
   const { status } = req.body;
   try {
@@ -219,6 +210,7 @@ app.get('/api/couriers', async (req, res) => {
   try { const result = await pool.query('SELECT id, username, name FROM couriers'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.post('/api/couriers', async (req, res) => {
   const { username, pass, name } = req.body;
   if(!username || !pass || !name) return res.status(400).json({ error: 'لطفاً تمام فیلدها را پر کنید.' });
@@ -230,6 +222,7 @@ app.post('/api/couriers', async (req, res) => {
     res.status(500).json({ error: 'خطای دیتابیس: ' + err.message }); 
   }
 });
+
 app.put('/api/couriers/:id', async (req, res) => {
   const { username, pass, name } = req.body;
   try {
@@ -241,6 +234,7 @@ app.put('/api/couriers/:id', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.delete('/api/couriers/:id', async (req, res) => {
   try { await pool.query('DELETE FROM couriers WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -254,6 +248,7 @@ app.get('/api/notifications', async (req, res) => {
     res.json(result.rows);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.put('/api/notifications/read', async (req, res) => {
   const { role } = req.body;
   try {
@@ -267,6 +262,7 @@ app.get('/api/coupons', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM coupons'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.post('/api/coupons', async (req, res) => {
   const { code, percent, min_buy } = req.body;
   try {
@@ -274,6 +270,7 @@ app.post('/api/coupons', async (req, res) => {
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.delete('/api/coupons/:id', async (req, res) => {
   try { await pool.query('DELETE FROM coupons WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -284,6 +281,7 @@ app.get('/api/settings', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM settings'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
+
 app.post('/api/settings', async (req, res) => {
   const { key, value } = req.body;
   try {
