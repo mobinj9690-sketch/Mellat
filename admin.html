@@ -6,83 +6,75 @@
 <title>پنل مدیریت | هایپرمارکت ملت</title>
 <style>
   @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.0.3/Vazirmatn-font-face.css');
-  @import url('https://cdn.jsdelivr.net/gh/rastikerdar/anjoman@v1.0.0/Anjoman-font-face.css');
+  @import url('https://fonts.googleapis.com/css2?family=Lalezar&display=swap');
   :root{
-    --g:#c8102e; --g2:#a00d25; --red:#c8102e; --red2:#a00d25;
-    --bg:#faf7f7; --line:#f0e4e6; --muted:#7a7a7a; --white:#fff; --danger:#c8102e;
-    --dark:#1a1a1a;
+    --teal:#0d9488; --teal2:#0f766e;
+    --red:#e11d48; --blue:#2563eb; --purple:#7c3aed; --orange:#ea580c; --green:#16a34a;
+    --bg:#f4f7fb; --line:#e3e9f2; --muted:#6b7280; --white:#fff; --dark:#111827;
   }
   *{box-sizing:border-box; outline:none;}
   body{margin:0;background:var(--bg);color:var(--dark);font-family:'Vazirmatn',Tahoma,Arial,sans-serif;line-height:1.6;font-size:14px;}
   button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
   a{text-decoration:none;color:inherit;}
   .wrap{max-width:1200px;margin:auto;padding:0 18px}
-  h1,h2,h3,.brand{font-family:'Anjoman','Vazirmatn',Tahoma,sans-serif;}
-  
-  .login-screen{display:grid;place-items:center;min-height:100vh;background:var(--bg);padding:20px;}
-  .login-box{background:#fff;padding:40px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.05);text-align:center;width:100%;max-width:400px;}
-  .role-btn{display:flex;align-items:center;gap:15px;background:#faf7f7;border:1px solid var(--line);padding:15px 20px;border-radius:12px;margin-bottom:15px;width:100%;text-align:right;font-weight:bold;transition:0.2s;}
-  .role-btn:hover{border-color:var(--g);background:#fdecef;}
+  .lalezar{font-family:'Lalezar',sans-serif;color:var(--teal);}
+  .login-screen{display:grid;place-items:center;min-height:100vh;background:linear-gradient(135deg,#eef6ff,#fdf2f8);padding:20px;}
+  .login-box{background:#fff;padding:40px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,0.06);text-align:center;width:100%;max-width:420px;}
+  .role-btn{display:flex;align-items:center;gap:15px;background:#f8fafc;border:1px solid var(--line);padding:15px 20px;border-radius:14px;margin-bottom:15px;width:100%;text-align:right;font-weight:bold;transition:0.2s;}
+  .role-btn:hover{border-color:var(--teal);background:#ecfdf5;}
   .role-btn .ico{font-size:24px;}
-  
   .app-screen{display:none;min-height:100vh;}
   .app-screen.active{display:flex;flex-direction:column;}
   header{background:#fff;border-bottom:1px solid var(--line);}
-  .bar{display:flex;justify-content:space-between;align-items:center;height:70px;}
-  .brand{font-weight:900;font-size:20px;color:var(--g);display:flex;align-items:center;gap:10px;}
-  .brand-logo{background:var(--g);color:#fff;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;font-size:20px;overflow:hidden;}
-  .brand-logo img{width:100%;height:100%;object-fit:contain;background:#fff;}
-  
+  .bar{display:flex;justify-content:space-between;align-items:center;height:82px;}
+  .brand{font-weight:900;font-size:22px;color:var(--teal);display:flex;align-items:center;gap:14px;}
+  .brand-logo{width:70px;height:70px;border-radius:14px;overflow:hidden;background:#fff;display:grid;place-items:center;border:1px solid var(--line);}
+  .brand-logo img{width:100%;height:100%;object-fit:contain;}
   .dashboard-body{display:flex;flex:1;}
-  .sidebar{width:230px;background:#fff;border-left:1px solid var(--line);padding:20px 12px;flex-shrink:0;}
-  .nav-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:right;padding:12px 14px;border-radius:10px;color:#555;font-weight:bold;margin-bottom:6px;background:transparent;font-size:13px;}
-  .nav-item:hover,.nav-item.active{background:#fdecef;color:var(--g);}
-  .nav-badge{background:var(--danger);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;}
+  .sidebar{width:235px;background:#fff;border-left:1px solid var(--line);padding:20px 12px;flex-shrink:0;}
+  .nav-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:right;padding:12px 14px;border-radius:12px;color:#4b5563;font-weight:bold;margin-bottom:6px;background:transparent;font-size:13px;}
+  .nav-item:hover,.nav-item.active{background:#e0f2fe;color:#0369a1;}
+  .nav-badge{background:var(--red);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;}
   .content{flex:1;padding:28px;overflow-y:auto;}
-  
-  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,0.02);}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,0.02);}
   .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
-  .stat-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .stat-box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
   .stat-box .stat-info span{font-size:12px;color:var(--muted);display:block;}
-  .stat-box .stat-info b{display:block;font-size:22px;color:var(--dark);margin-top:4px;font-family:'Anjoman',sans-serif;}
-  .stat-icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex-shrink:0;}
-  
+  .stat-box .stat-info b{display:block;font-size:22px;color:var(--dark);margin-top:4px;}
+  .stat-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:20px;flex-shrink:0;}
   .dash-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px;}
   .chart-bars{display:flex;align-items:flex-end;gap:12px;height:180px;padding-top:20px;}
   .bar-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%;}
-  .bar-fill{width:100%;max-width:34px;background:linear-gradient(180deg,#e85670,#c8102e);border-radius:8px 8px 0 0;transition:height .4s;}
+  .bar-fill{width:100%;max-width:34px;background:linear-gradient(180deg,#f472b6,#be185d);border-radius:8px 8px 0 0;transition:height .4s;}
   .bar-label{font-size:11px;color:var(--muted);}
-  
   .status-list{display:flex;flex-direction:column;gap:10px;}
   .status-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;}
   .status-item:last-child{border-bottom:0;}
   .status-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px;}
   .status-count{font-weight:900;font-size:15px;}
-  
   .tablewrap{overflow-x:auto;}
   table{width:100%;border-collapse:collapse;}
   th,td{padding:12px 10px;text-align:right;border-bottom:1px solid var(--line);font-size:13px;}
   th{color:var(--muted);font-weight:normal;font-size:12px;}
-  
-  .btn{background:var(--g);color:#fff;padding:10px 18px;border-radius:10px;font-weight:bold;transition:0.2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;}
-  .btn:hover{background:var(--g2)}.btn.soft{background:#fdecef;color:var(--g)}
-  .btn.danger{background:var(--danger);color:#fff;}
+  .btn{background:var(--teal);color:#fff;padding:10px 18px;border-radius:10px;font-weight:bold;transition:0.2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;}
+  .btn:hover{background:var(--teal2)}
+  .btn.soft{background:#e0f2fe;color:#0369a1}
+  .btn.danger{background:var(--red);color:#fff}
   .btn-sm{padding:6px 12px;font-size:12px;}
-  
   .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:none;place-items:center;z-index:1000;padding:20px;}
   .modal-overlay.open{display:grid;}
-  .modal{background:#fff;width:100%;max-width:560px;border-radius:18px;padding:24px;max-height:90vh;overflow-y:auto;}
-  
+  .modal{background:#fff;width:100%;max-width:600px;border-radius:18px;padding:24px;max-height:90vh;overflow-y:auto;}
   .field{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
   .field label{font-size:12px;font-weight:bold;color:#555;}
-  .field input,.field select,.field textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#faf7f7;width:100%;}
-  
+  .field input,.field select,.field textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;width:100%;}
   .badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:bold;}
   .b-1{background:#fff3cd;color:#856404;}
   .b-2{background:#cce5ff;color:#004085;}
   .b-3{background:#d4edda;color:#155724;}
   .b-4{background:#f8d7da;color:#721c24;}
-
+  .pw-wrap{display:flex;gap:8px;align-items:center;}
+  .pw-wrap input{flex:1;}
+  .pw-eye{background:#e0f2fe;color:#0369a1;border-radius:10px;padding:10px 12px;font-size:14px;}
   @media(max-width:800px){
     .dashboard-body{flex-direction:column;}
     .sidebar{width:100%;display:flex;overflow-x:auto;padding:10px;border-left:0;border-bottom:1px solid var(--line);}
@@ -99,7 +91,7 @@
   <div class="login-box">
     <div class="brand" style="justify-content:center;margin-bottom:20px;">
       <div class="brand-logo"><img src="logo.png" alt="ملت"></div>
-      پنل مدیریت ملت
+      <span class="lalezar" style="font-size:22px;">هایپرمارکت ملت</span>
     </div>
     <h2 id="loginTitle" style="margin-bottom:25px;">لطفاً نقش خود را انتخاب کنید</h2>
     <div id="roleSelection">
@@ -108,7 +100,13 @@
     </div>
     <div id="loginForm" style="display:none;">
       <div class="field" style="text-align:right;"><label>نام کاربری</label><input id="loginUser" type="text" style="direction:ltr;text-align:left;"></div>
-      <div class="field" style="text-align:right;"><label>رمز عبور</label><input id="loginPass" type="password" style="direction:ltr;text-align:left;"></div>
+      <div class="field" style="text-align:right;">
+        <label>رمز عبور</label>
+        <div class="pw-wrap">
+          <input id="loginPass" type="password" style="direction:ltr;text-align:left;">
+          <button class="pw-eye" onclick="togglePw('loginPass', this)">👁</button>
+        </div>
+      </div>
       <button class="btn" style="width:100%;margin-top:10px;" onclick="doLogin()">ورود به پنل</button>
       <button class="btn soft" style="width:100%;margin-top:10px;" onclick="backToRoles()">بازگشت</button>
     </div>
@@ -118,9 +116,12 @@
 <div id="appScreen" class="app-screen">
   <header>
     <div class="wrap bar">
-      <div class="brand"><div class="brand-logo"><img src="logo.png" alt="ملت"></div> پنل مدیریت ملت</div>
+      <div class="brand">
+        <div class="brand-logo"><img src="logo.png" alt="ملت"></div>
+        <span class="lalezar" style="font-size:22px;">هایپرمارکت ملت</span>
+      </div>
       <div style="display:flex;gap:15px;align-items:center;">
-        <span id="userRoleLabel" style="font-weight:bold;color:var(--g)"></span>
+        <span id="userRoleLabel" style="font-weight:bold;color:var(--teal)"></span>
         <button class="btn soft btn-sm" onclick="logout()">خروج</button>
       </div>
     </div>
@@ -139,8 +140,13 @@
 const API_URL = 'https://mellat-back-51f107.gerdoo.app';
 const fa = n => Number(n||0).toLocaleString('fa-IR');
 let role = '', tempRole = '', currentUser = '';
-let products = [], orders = [], categories = [], coupons = [], customers = [], couriers = [], settings = [], notifications = [];
-let bannersList = [];
+let products = [], orders = [], categories = [], coupons = [], customers = [], couriers = [], settings = [], notifications = [], bannersList = [];
+
+function togglePw(id, btn) {
+  const el = document.getElementById(id);
+  if (el.type === 'password') { el.type = 'text'; btn.textContent = '🙈'; }
+  else { el.type = 'password'; btn.textContent = '👁'; }
+}
 
 function selectRole(r) {
   tempRole = r;
@@ -237,21 +243,18 @@ function navigate(pageId, btn) {
   else if(pageId === 'courier-orders') renderCourierOrders();
 }
 
-// ================== داشبورد جدید ==================
+// ================== داشبورد ==================
 function loadDashboard() {
   if(role === 'courier') return renderCourierOrders();
   
   let todayStr = new Date().toLocaleDateString('fa-IR');
   let todayOrders = orders.filter(o => o.date === todayStr);
   let totalIncome = orders.reduce((s,o)=>s+(o.total||0),0);
-  let avgOrder = orders.length ? Math.round(totalIncome / orders.length) : 0;
   let inProgress = orders.filter(o => o.status < 4);
 
-  // آمار وضعیت سفارش‌ها
   let stCounts = {1:0, 2:0, 3:0, 4:0};
   orders.forEach(o => { if(stCounts[o.status] !== undefined) stCounts[o.status]++; });
 
-  // نمودار فروش ۷ روز اخیر (بر اساس جمع مبلغ)
   let last7 = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i);
@@ -261,8 +264,6 @@ function loadDashboard() {
     last7.push({ label, total: totalDay });
   }
   const maxBar = Math.max(...last7.map(x => x.total), 1);
-
-  // آخرین ۵ سفارش
   const latest = [...orders].sort((a,b)=> b.id - a.id).slice(0,5);
 
   document.getElementById('mainContent').innerHTML = `
@@ -274,19 +275,19 @@ function loadDashboard() {
     <div class="stats-grid">
       <div class="stat-box">
         <div class="stat-info"><span>فروش امروز</span><b>${fa(todayOrders.reduce((s,o)=>s+o.total,0))} ت</b></div>
-        <div class="stat-icon" style="background:#eaf7ee;color:#1e7e34;">💰</div>
+        <div class="stat-icon" style="background:#dcfce7;color:#16a34a;">💰</div>
       </div>
       <div class="stat-box">
         <div class="stat-info"><span>سفارشات امروز</span><b>${fa(todayOrders.length)}</b></div>
-        <div class="stat-icon" style="background:#eef4ff;color:#0b5ed7;">📦</div>
+        <div class="stat-icon" style="background:#dbeafe;color:#2563eb;">📦</div>
       </div>
       <div class="stat-box">
         <div class="stat-info"><span>مشتریان</span><b>${fa(customers.length)}</b></div>
-        <div class="stat-icon" style="background:#f3ecff;color:#6f42c1;">👥</div>
+        <div class="stat-icon" style="background:#ede9fe;color:#7c3aed;">👥</div>
       </div>
       <div class="stat-box">
         <div class="stat-info"><span>سفارشات در جریان</span><b>${fa(inProgress.length)}</b></div>
-        <div class="stat-icon" style="background:#fdecef;color:#c8102e;">⏳</div>
+        <div class="stat-icon" style="background:#ffedd5;color:#ea580c;">⏳</div>
       </div>
     </div>
 
@@ -309,10 +310,10 @@ function loadDashboard() {
       <div class="card">
         <h3 style="margin:0 0 12px;font-size:15px;">وضعیت سفارش‌ها</h3>
         <div class="status-list">
-          <div class="status-item"><span><span class="status-dot" style="background:#ffc107"></span>در حال بررسی</span><b class="status-count">${fa(stCounts[1])}</b></div>
-          <div class="status-item"><span><span class="status-dot" style="background:#0d6efd"></span>بسته‌بندی</span><b class="status-count">${fa(stCounts[2])}</b></div>
-          <div class="status-item"><span><span class="status-dot" style="background:#6f42c1"></span>ارسال شده</span><b class="status-count">${fa(stCounts[3])}</b></div>
-          <div class="status-item"><span><span class="status-dot" style="background:#198754"></span>تحویل شده</span><b class="status-count">${fa(stCounts[4])}</b></div>
+          <div class="status-item"><span><span class="status-dot" style="background:#f59e0b"></span>در حال بررسی</span><b class="status-count">${fa(stCounts[1])}</b></div>
+          <div class="status-item"><span><span class="status-dot" style="background:#3b82f6"></span>بسته‌بندی</span><b class="status-count">${fa(stCounts[2])}</b></div>
+          <div class="status-item"><span><span class="status-dot" style="background:#8b5cf6"></span>ارسال شده</span><b class="status-count">${fa(stCounts[3])}</b></div>
+          <div class="status-item"><span><span class="status-dot" style="background:#22c55e"></span>تحویل شده</span><b class="status-count">${fa(stCounts[4])}</b></div>
         </div>
       </div>
     </div>
@@ -375,7 +376,7 @@ async function updateOrderStatus(id, status) {
   await fetchData(); renderAdminOrders(); alert('وضعیت تغییر کرد.');
 }
 
-// ================== مشتریان + جزئیات کامل + خروجی اکسل ==================
+// ================== مشتریان ==================
 function renderCustomers() {
   document.getElementById('mainContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
@@ -383,15 +384,10 @@ function renderCustomers() {
       <button class="btn soft" onclick="exportCustomersExcel()">📥 دانلود اکسل مشتریان</button>
     </div>
     <div class="card"><table>
-      <tr><th>کد</th><th>نام و نام خانوادگی</th><th>نام کاربری (موبایل)</th><th>رمز عبور</th><th>عملیات</th></tr>
+      <tr><th>نام و نام خانوادگی</th><th>عملیات</th></tr>
       ${customers.map(c => `<tr>
-        <td>${c.id}</td>
         <td>${c.name}</td>
-        <td style="direction:ltr;text-align:left;">${c.phone}</td>
-        <td style="direction:ltr;text-align:left;font-size:11px;color:#888;">${c.pass || '—'}</td>
-        <td>
-          <button class="btn soft btn-sm" onclick="openCustomerDetails('${c.phone}')">مشاهده جزئیات</button>
-        </td>
+        <td><button class="btn soft btn-sm" onclick="openCustomerDetails('${c.phone}')">جزئیات بیشتر</button></td>
       </tr>`).join('')}
     </table></div>
   `;
@@ -412,30 +408,30 @@ async function openCustomerDetails(phone) {
     const res = await fetch(API_URL + '/api/customers/' + encodeURIComponent(phone) + '/details');
     const data = await res.json();
     if (!res.ok) return alert(data.error || 'خطا در دریافت اطلاعات');
-
     const u = data.user, addrs = data.addresses, ords = data.orders, items = data.items;
     const itemsByOrder = {};
     items.forEach(it => { (itemsByOrder[it.order_id] = itemsByOrder[it.order_id] || []).push(it); });
 
     document.getElementById('modalContent').innerHTML = `
       <h3 style="margin-top:0;">اطلاعات کامل مشتری</h3>
-      <div style="background:#faf7f7;border-radius:12px;padding:14px;margin-bottom:14px;font-size:13px;">
+      <div style="background:#f8fafc;border-radius:12px;padding:14px;margin-bottom:14px;font-size:13px;">
         <div><b>نام و نام خانوادگی:</b> ${u.name}</div>
-        <div><b>نام کاربری / موبایل:</b> <span style="direction:ltr;display:inline-block;">${u.phone}</span></div>
+        <div><b>نام کاربری:</b> <span style="direction:ltr;display:inline-block;">${u.username || '—'}</span></div>
+        <div><b>موبایل:</b> <span style="direction:ltr;display:inline-block;">${u.phone}</span></div>
         <div><b>رمز عبور:</b> <span style="direction:ltr;display:inline-block;">${u.pass || '—'}</span></div>
         <div><b>تعداد کل سفارشات:</b> ${fa(ords.length)}</div>
       </div>
 
       <h4 style="margin:12px 0 8px;">آدرس‌های ذخیره‌شده (${fa(addrs.length)})</h4>
       ${addrs.length ? addrs.map(a => `
-        <div style="border:1px solid #f0e4e6;border-radius:10px;padding:10px;margin-bottom:8px;font-size:12px;">
+        <div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-bottom:8px;font-size:12px;">
           <b>${a.title || 'خانه'}:</b> ${a.province}، ${a.city}، ${a.full_address}
         </div>
       `).join('') : '<p style="color:#888;font-size:12px;">آدرسی ثبت نشده است.</p>'}
 
       <h4 style="margin:16px 0 8px;">سفارشات قبلی (${fa(ords.length)})</h4>
       ${ords.length ? ords.map(o => `
-        <div style="border:1px solid #f0e4e6;border-radius:12px;padding:12px;margin-bottom:10px;font-size:12px;">
+        <div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:10px;font-size:12px;">
           <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
             <b>سفارش #${o.id}</b>
             <span class="badge b-${o.status}">${['','بررسی','بسته‌بندی','ارسال','تحویل'][o.status]}</span>
@@ -468,7 +464,7 @@ async function exportSingleCustomerExcel(phone) {
     items.forEach(it => { (itemsByOrder[it.order_id] = itemsByOrder[it.order_id] || []).push(it); });
 
     let csv = "data:text/csv;charset=utf-8,\uFEFF";
-    csv += `نام,${u.name}\nموبایل,${u.phone}\nرمز,${u.pass || ''}\n\n`;
+    csv += `نام,${u.name}\nنام کاربری,${u.username || ''}\nموبایل,${u.phone}\nرمز,${u.pass || ''}\n\n`;
     csv += "آدرس‌ها\nعنوان,استان,شهر,آدرس کامل\n";
     addrs.forEach(a => { csv += `${a.title},${a.province},${a.city},"${a.full_address}"\n`; });
     csv += "\nسفارشات\nکد,تاریخ,مبلغ,تخفیف,کد تخفیف,وضعیت,آدرس,اقلام\n";
@@ -553,7 +549,7 @@ async function lookupBarcode() {
       document.getElementById('f-stock').value = p.stock;
       if (p.cat) document.getElementById('f-cat').value = p.cat;
       status.textContent = '✅ محصول یافت شد';
-      status.style.color = '#c8102e';
+      status.style.color = '#0d9488';
     } else {
       status.textContent = 'بارکد جدید است — اطلاعات را وارد کنید';
     }
@@ -673,7 +669,7 @@ async function deleteCategory(id) {
   await fetchData(); renderCategories();
 }
 
-// ================== بنرها ==================
+// ================== بنرها (ساده‌شده) ==================
 function renderBanners() {
   document.getElementById('mainContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
@@ -681,19 +677,16 @@ function renderBanners() {
       <button class="btn" onclick="openBannerForm()">+ افزودن بنر</button>
     </div>
     <div class="card"><table>
-      <tr><th>تصویر</th><th>عنوان</th><th>زیرعنوان</th><th>رنگ</th><th>ترتیب</th><th>وضعیت</th><th>عملیات</th></tr>
+      <tr><th>تصویر</th><th>ترتیب</th><th>وضعیت</th><th>عملیات</th></tr>
       ${bannersList.length ? bannersList.map(b => `<tr>
-        <td>${b.image ? `<img src="${b.image}" style="width:70px;height:36px;object-fit:cover;border-radius:6px;">` : '—'}</td>
-        <td>${b.title || '—'}</td>
-        <td>${b.subtitle || '—'}</td>
-        <td><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${b.bg};vertical-align:middle;"></span> ${b.bg}</td>
+        <td>${b.image ? `<img src="${b.image}" style="width:90px;height:45px;object-fit:cover;border-radius:6px;">` : '—'}</td>
         <td>${b.sort_order || 0}</td>
         <td><span class="badge ${b.active ? 'b-3' : 'b-4'}">${b.active ? 'فعال' : 'غیرفعال'}</span></td>
         <td>
           <button class="btn soft btn-sm" onclick="editBanner(${b.id})">ویرایش</button>
           <button class="btn danger btn-sm" onclick="deleteBanner(${b.id})">حذف</button>
         </td>
-      </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:#888;">هنوز بنری ثبت نشده است.</td></tr>'}
+      </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:#888;">هنوز بنری ثبت نشده است.</td></tr>'}
     </table></div>
   `;
 }
@@ -703,11 +696,8 @@ function openBannerForm() {
   tempBannerImage = '';
   document.getElementById('modalContent').innerHTML = `
     <h3>افزودن بنر جدید</h3>
-    <div class="field"><label>عنوان</label><input id="b-title"></div>
-    <div class="field"><label>زیرعنوان</label><input id="b-subtitle"></div>
-    <div class="field"><label>رنگ پس‌زمینه</label><input id="b-bg" type="text" value="#c8102e" style="direction:ltr;text-align:left;"></div>
     <div class="field"><label>ترتیب</label><input id="b-sort" type="number" value="0"></div>
-    <div class="field"><label>تصویر (اختیاری)</label><input type="file" id="b-image" accept="image/*" onchange="previewBannerImage(this)"><div id="b-img-preview"></div></div>
+    <div class="field"><label>تصویر</label><input type="file" id="b-image" accept="image/*" onchange="previewBannerImage(this)"><div id="b-img-preview"></div></div>
     <button class="btn" onclick="saveBanner()">ذخیره</button>
     <button class="btn soft" onclick="closeModal()">انصراف</button>
   `;
@@ -729,10 +719,7 @@ async function saveBanner() {
   const res = await fetch(API_URL + '/api/banners', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      title: document.getElementById('b-title').value.trim() || null,
-      subtitle: document.getElementById('b-subtitle').value.trim() || null,
       image: tempBannerImage || null,
-      bg: document.getElementById('b-bg').value.trim() || '#c8102e',
       sort_order: Number(document.getElementById('b-sort').value) || 0
     })
   });
@@ -747,9 +734,6 @@ function editBanner(id) {
   tempBannerImage = b.image || '';
   document.getElementById('modalContent').innerHTML = `
     <h3>ویرایش بنر</h3>
-    <div class="field"><label>عنوان</label><input id="b-title" value="${b.title || ''}"></div>
-    <div class="field"><label>زیرعنوان</label><input id="b-subtitle" value="${b.subtitle || ''}"></div>
-    <div class="field"><label>رنگ</label><input id="b-bg" value="${b.bg || '#c8102e'}" style="direction:ltr;text-align:left;"></div>
     <div class="field"><label>ترتیب</label><input id="b-sort" type="number" value="${b.sort_order || 0}"></div>
     <div class="field"><label>وضعیت</label>
       <select id="b-active">
@@ -768,10 +752,7 @@ async function updateBanner(id) {
   const res = await fetch(API_URL + '/api/banners/' + id, {
     method: 'PUT', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      title: document.getElementById('b-title').value.trim() || null,
-      subtitle: document.getElementById('b-subtitle').value.trim() || null,
       image: tempBannerImage,
-      bg: document.getElementById('b-bg').value.trim(),
       sort_order: Number(document.getElementById('b-sort').value) || 0,
       active: document.getElementById('b-active').value === 'true'
     })
@@ -913,9 +894,9 @@ function renderNotifications() {
     <h2>اعلان‌های من</h2>
     <div class="card">
       ${notifications.length ? notifications.map(n => `
-        <div style="padding:14px;border-bottom:1px solid #f0e4e6;">
+        <div style="padding:14px;border-bottom:1px solid #e5e7eb;">
           <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-            <b style="color:var(--g)">${n.title}</b>
+            <b style="color:var(--teal)">${n.title}</b>
             <span style="font-size:11px;color:#999;">${n.date}</span>
           </div>
           <p style="margin:0;font-size:13px;">${n.message}</p>
@@ -926,25 +907,39 @@ function renderNotifications() {
 }
 
 // ================== تنظیمات ==================
-function renderSettings() {
-  let deliveryCost = settings.find(s => s.key === 'delivery_cost')?.value || '35000';
+async function renderSettings() {
+  let s = {};
+  try {
+    const list = await (await fetch(API_URL + '/api/settings')).json();
+    list.forEach(x => s[x.key] = x.value);
+  } catch {}
   document.getElementById('mainContent').innerHTML = `
     <h2>تنظیمات سیستم</h2>
     <div class="card">
-      <div class="field">
-        <label>هزینه ارسال (تومان)</label>
-        <input type="number" id="set-delivery" value="${deliveryCost}">
-      </div>
+      <h3 style="margin-top:0;">تنظیمات فروشگاه</h3>
+      <div class="field"><label>هزینه ارسال (تومان)</label><input type="number" id="set-delivery" value="${s.delivery_cost || '35000'}"></div>
+      <div class="field"><label>عنوان تایمر تخفیف</label><input id="set-timer-title" value="${s.timer_title || 'تخفیف‌های ویژه'}"></div>
+      <div class="field"><label>درصد تخفیف بنر</label><input type="number" id="set-timer-percent" value="${s.timer_percent || '0'}"></div>
+      <div class="field"><label>رنگ پس‌زمینه تایمر</label><input id="set-timer-bg" value="${s.timer_bg || '#c8102e'}" style="direction:ltr;text-align:left;"></div>
       <button class="btn" onclick="saveSettings()">ذخیره تنظیمات</button>
     </div>
   `;
 }
 
 async function saveSettings() {
-  await fetch(API_URL + '/api/settings', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ key: 'delivery_cost', value: document.getElementById('set-delivery').value })
-  });
+  const keys = [
+    { key: 'delivery_cost', id: 'set-delivery' },
+    { key: 'timer_title', id: 'set-timer-title' },
+    { key: 'timer_percent', id: 'set-timer-percent' },
+    { key: 'timer_bg', id: 'set-timer-bg' }
+  ];
+  for (const k of keys) {
+    const val = document.getElementById(k.id).value;
+    await fetch(API_URL + '/api/settings', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ key: k.key, value: val })
+    });
+  }
   await fetchData(); alert('تنظیمات ذخیره شد.');
 }
 
