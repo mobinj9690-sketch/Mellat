@@ -386,7 +386,7 @@ function getCartTotal() {
 // ===== سبد خرید =====
 async function openCart() {
   if (Object.keys(cart).length === 0) return openModal('سبد خرید', '<p style="text-align:center;color:#888;padding:30px;">سبد خرید شما خالی است.</p>');
-  await fetchSettings(); // تازه‌سازی تنظیمات زمان ارسال و تایمر
+  await fetchSettings();
   renderCartStep();
   document.getElementById('mainModal').classList.add('open');
 }
@@ -472,7 +472,7 @@ function loadDeliveryTimeOptions() {
   try { slots = JSON.parse(settingsMap.delivery_slots || '[]'); } catch {}
   const instant = settingsMap.instant_delivery === 'true';
 
-  selectedTime = ''; // ریست انتخاب قبلی
+  selectedTime = '';
 
   let html = '';
   if (instant) {
@@ -547,7 +547,7 @@ async function saveAddress() {
   else toast('خطا در ذخیره آدرس.');
 }
 
-// ===== ثبت سفارش (اصلاح‌شده) =====
+// ===== ثبت سفارش =====
 async function submitOrder() {
   let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
   if (!user) { closeModal(); return toast('برای ثبت سفارش ابتدا وارد شوید.'); }
@@ -595,6 +595,313 @@ async function submitOrder() {
     toast('خطا در اتصال به سرور.');
   }
 }
+
+// ===== حساب کاربری =====
+function openAccount() {
+  let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
+  if (!user) return openLogin();
+
+  openModal('حساب کاربری', `
+    <div style="max-width:500px;margin:auto;">
+      <div class="card">
+        <h3>اطلاعات حساب</h3>
+        <div class="field"><label>نام و نام خانوادگی</label><input id="prof-name" value="${user.name}"></div>
+        <div class="field"><label>نام کاربری</label><input id="prof-username" value="${user.username || ''}" style="direction:ltr;text-align:left;"></div>
+        <div class="field">
+          <label>رمز عبور جدید</label>
+          <div class="pw-wrap">
+            <input id="prof-pass" type="password" placeholder="خالی بگذارید تا تغییر نکند">
+            <button class="pw-eye" onclick="togglePw('prof-pass', this)">👁</button>
+          </div>
+        </div>
+        <button class="btn full" onclick="saveProfile()">ذخیره اطلاعات</button>
+      </div>
+
+      <div class="card">
+        <h3>آدرس‌های من</h3>
+        <div id="accAddresses">در حال بارگذاری...</div>
+        <button class="btn soft" onclick="openAccAddressForm()" style="margin-top:10px;">+ افزودن آدرس جدید</button>
+      </div>
+
+      <div class="card">
+        <h3>سفارش‌های من</h3>
+        <div id="accOrders">در حال بارگذاری...</div>
+      </div>
+
+      <button class="btn soft full" style="margin-top:10px;" onclick="logout()">خروج از حساب کاربری</button>
+    </div>
+  `);
+  loadAccountAddresses();
+  loadAccountOrders();
+}
+
+async function saveProfile() {
+  let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
+  const name = document.getElementById('prof-name').value.trim();
+  const username = document.getElementById('prof-username').value.trim();
+  const pass = document.getElementById('prof-pass').value;
+  const body = {};
+  if (name) body.name = name;
+  if (username) body.username = username;
+  if (pass) body.pass = pass;
+  const res = await fetch(API_URL + '/api/profile/' + encodeURIComponent(user.phone), {
+    method: 'PUT', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(data.error || 'خطا در ذخیره');
+  user.name = name || user.name;
+  user.username = username || user.username;
+  localStorage.setItem('mellat_currentUser', JSON.stringify(user));
+  toast('اطلاعات ذخیره شد ✅');
+}
+
+async function loadAccountAddresses() {
+  let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
+  const box = document.getElementById('accAddresses');
+  if (!box) return;
+  try {
+    const list = await (await fetch(API_URL + '/api/addresses?phone=' + encodeURIComponent(user.phone))).json();
+    if (!list.length) { box.innerHTML = '<p style="color:#888;font-size:12px;">آدرسی ثبت نشده است.</p>'; return; }
+    box.innerHTML = list.map(a => `
+      <div class="addr-card">
+        <div class="addr-title">${a.title || 'خانه'}</div>
+        <div style="font-size:12px;color:#555;">${a.province}، ${a.city}، ${a.full_address}</div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn soft btn-sm" onclick="editAccAddress(${a.id}, '${(a.title||'').replace(/'/g,'')}', '${a.province.replace(/'/g,'')}', '${a.city.replace(/'/g,'')}', '${a.full_address.replace(/'/g,'')}')">ویرایش</button>
+          <button class="btn btn-sm" style="background:#e11d48" onclick="deleteAccAddress(${a.id})">حذف</button>
+        </div>
+      </div>
+    `).join('');
+  } catch { box.innerHTML = '<p style="color:#888;font-size:12px;">خطا در دریافت آدرس‌ها.</p>'; }
+}
+
+function openAccAddressForm() {
+  document.getElementById('accAddresses').innerHTML = `
+    <div class="card">
+      <div class="field"><label>عنوان</label><input id="aa-title" value="خانه"></div>
+      <div class="field"><label>استان</label><input id="aa-prov" placeholder="تهران"></div>
+      <div class="field"><label>شهر</label><input id="aa-city" placeholder="تهران"></div>
+      <div class="field"><label>آدرس کامل</label><textarea id="aa-full" rows="2"></textarea></div>
+      <button class="btn" onclick="saveAccAddress()">ذخیره آدرس</button>
+    </div>`;
+}
+async function saveAccAddress() {
+  let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
+  const title = document.getElementById('aa-title').value.trim();
+  const province = document.getElementById('aa-prov').value.trim();
+  const city = document.getElementById('aa-city').value.trim();
+  const full = document.getElementById('aa-full').value.trim();
+  if (!province || !city || full.length < 5) return toast('آدرس را کامل وارد کنید.');
+  const res = await fetch(API_URL + '/api/addresses', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ phone: user.phone, title, province, city, full_address: full })
+  });
+  if (res.ok) { toast('آدرس ذخیره شد ✅'); loadAccountAddresses(); }
+}
+function editAccAddress(id, title, prov, city, full) {
+  document.getElementById('accAddresses').innerHTML = `
+    <div class="card">
+      <div class="field"><label>عنوان</label><input id="aa-title" value="${title}"></div>
+      <div class="field"><label>استان</label><input id="aa-prov" value="${prov}"></div>
+      <div class="field"><label>شهر</label><input id="aa-city" value="${city}"></div>
+      <div class="field"><label>آدرس کامل</label><textarea id="aa-full" rows="2">${full}</textarea></div>
+      <button class="btn" onclick="updateAccAddress(${id})">ذخیره تغییرات</button>
+    </div>`;
+}
+async function updateAccAddress(id) {
+  const res = await fetch(API_URL + '/api/addresses/' + id, {
+    method: 'PUT', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      title: document.getElementById('aa-title').value.trim(),
+      province: document.getElementById('aa-prov').value.trim(),
+      city: document.getElementById('aa-city').value.trim(),
+      full_address: document.getElementById('aa-full').value.trim()
+    })
+  });
+  if (res.ok) { toast('آدرس ویرایش شد ✅'); loadAccountAddresses(); }
+}
+async function deleteAccAddress(id) {
+  if (!confirm('این آدرس حذف شود؟')) return;
+  await fetch(API_URL + '/api/addresses/' + id, { method: 'DELETE' });
+  toast('آدرس حذف شد.'); loadAccountAddresses();
+}
+
+async function loadAccountOrders() {
+  let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
+  const box = document.getElementById('accOrders');
+  if (!box) return;
+  try {
+    const orders = await (await fetch(API_URL + '/api/orders?user=' + encodeURIComponent(user.phone))).json();
+    if (!orders.length) { box.innerHTML = '<p style="color:#888;font-size:12px;">هنوز سفارشی ثبت نکرده‌اید.</p>'; return; }
+    box.innerHTML = orders.map(o => `
+      <div class="order-card">
+        <div class="order-header">
+          <b>سفارش #${o.id}</b>
+          <span style="font-size:11px;color:#888;">${o.date}</span>
+        </div>
+        <div class="order-body">
+          <div class="summary-row"><span>مبلغ:</span><b>${fa(o.total)} تومان</b></div>
+          <div class="summary-row"><span>وضعیت:</span><b>${['','بررسی','بسته‌بندی','ارسال شده','تحویل شده'][o.status]}</b></div>
+        </div>
+      </div>
+    `).join('');
+  } catch { box.innerHTML = '<p style="color:#888;font-size:12px;">خطا در دریافت سفارش‌ها.</p>'; }
+}
+
+async function showMyOrders() {
+  let user = JSON.parse(localStorage.getItem('mellat_currentUser'));
+  if (!user) return openLogin();
+  try {
+    const res = await fetch(API_URL + '/api/orders?user=' + encodeURIComponent(user.phone));
+    let myOrders = await res.json();
+    let html = myOrders.map(o => `
+      <div class="order-card">
+        <div class="order-header">
+          <b>کد سفارش: ${o.id}</b>
+          <span style="background:#e0f2fe;color:#0369a1;padding:4px 10px;border-radius:20px;font-size:11px">${o.date}</span>
+        </div>
+        <div class="order-body">
+          <div class="summary-row"><span>مبلغ کل:</span><b>${fa(o.total)} تومان</b></div>
+          <div class="summary-row"><span>وضعیت:</span><b>${['','بررسی','بسته‌بندی','ارسال شده','تحویل شده'][o.status]}</b></div>
+          ${o.discount ? `<div class="summary-row"><span>تخفیف:</span><span>${fa(o.discount)} تومان</span></div>` : ''}
+        </div>
+      </div>
+    `).join('');
+    openModal('سفارش‌های من', html || '<p style="text-align:center;padding:30px;color:#888">هنوز سفارشی ثبت نکرده‌اید.</p>');
+  } catch { toast('خطا در دریافت سفارشات.'); }
+}
+
+// ===== ورود / ثبت‌نام =====
+function openLogin() {
+  openModal('ورود / ثبت‌نام', `
+    <div style="max-width:400px;margin:auto;padding:8px 0">
+      <div style="display:flex;gap:10px;margin-bottom:20px">
+        <button class="btn" id="tabLogin" style="flex:1" onclick="switchAuthTab('login')">ورود</button>
+        <button class="btn soft" id="tabRegister" style="flex:1" onclick="switchAuthTab('register')">ثبت‌نام</button>
+      </div>
+      <div id="formLoginPass">
+        <div class="field"><label>نام کاربری</label><input id="loginUsername" placeholder="username" style="direction:ltr;text-align:left;"></div>
+        <div class="field">
+          <label>رمز عبور</label>
+          <div class="pw-wrap">
+            <input id="loginPassword" type="password" placeholder="••••••••">
+            <button class="pw-eye" onclick="togglePw('loginPassword', this)">👁</button>
+          </div>
+        </div>
+        <button class="btn full" onclick="loginWithPassword()">ورود</button>
+        <button class="btn soft full" style="margin-top:8px" onclick="openForgot()">فراموشی رمز عبور؟</button>
+      </div>
+      <div id="formRegisterOtp" style="display:none">
+        <div class="field"><label>نام و نام خانوادگی</label><input type="text" id="regName" placeholder="مثلاً علی رضایی"></div>
+        <div class="field"><label>نام کاربری (انگلیسی)</label><input type="text" id="regUsername" placeholder="ali_rezaei" style="direction:ltr;text-align:left;"></div>
+        <div class="field"><label>شماره موبایل</label><input type="tel" id="regPhone" placeholder="09123456789" style="direction:ltr;text-align:left;"></div>
+        <div class="field">
+          <label>رمز عبور (حداقل ۳ حرف انگلیسی + یک عدد)</label>
+          <div class="pw-wrap">
+            <input id="regPassword" type="password" placeholder="مثلاً abc123">
+            <button class="pw-eye" onclick="togglePw('regPassword', this)">👁</button>
+          </div>
+        </div>
+        <button class="btn full" onclick="registerCustomer()">ثبت‌نام</button>
+      </div>
+    </div>`);
+  switchAuthTab('login');
+}
+function switchAuthTab(type) {
+  document.getElementById('tabLogin').className = type === 'login' ? 'btn' : 'btn soft';
+  document.getElementById('tabRegister').className = type === 'register' ? 'btn' : 'btn soft';
+  document.getElementById('formLoginPass').style.display = type === 'login' ? 'block' : 'none';
+  document.getElementById('formRegisterOtp').style.display = type === 'register' ? 'block' : 'none';
+}
+function openForgot() {
+  openModal('بازیابی رمز عبور', `
+    <div style="max-width:400px;margin:auto;padding:8px 0">
+      <div class="field"><label>شماره موبایل</label><input type="tel" id="fgPhone" placeholder="09123456789" style="direction:ltr;text-align:left"></div>
+      <button class="btn full" onclick="forgotSendOTP()">ارسال کد تایید</button>
+      <div id="fgOtpSection" style="display:none;margin-top:16px;">
+        <div class="field"><label>کد ۶ رقمی</label><input type="text" id="fgOtp" placeholder="123456" style="direction:ltr;text-align:center;letter-spacing:5px;font-size:20px"></div>
+        <button class="btn soft full" onclick="forgotReset()">بازیابی رمز</button>
+      </div>
+      <button class="btn soft full" style="margin-top:10px" onclick="openLogin()">بازگشت به ورود</button>
+    </div>`);
+}
+let forgotPhone = '';
+async function forgotSendOTP() {
+  const phone = document.getElementById('fgPhone').value.trim();
+  if (!phone) return toast('شماره را وارد کنید');
+  forgotPhone = phone;
+  const res = await fetch(API_URL + '/api/forgot/send-otp', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ phone })
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(data.error || 'خطا');
+  alert(`📱 کد بازیابی: ${data.otp}\n(در واقعیت پیامک می‌شود)`);
+  document.getElementById('fgOtpSection').style.display = 'block';
+}
+async function forgotReset() {
+  const otp = document.getElementById('fgOtp').value.trim();
+  const res = await fetch(API_URL + '/api/forgot/reset', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ phone: forgotPhone, otp })
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(data.error || 'کد نادرست است');
+  alert(`✅ رمز عبور جدید شما:\nنام کاربری: ${data.username}\nرمز عبور: ${data.password}\nلطفاً ذخیره کنید.`);
+  openLogin();
+}
+
+async function registerCustomer() {
+  const name = document.getElementById('regName').value.trim();
+  const username = document.getElementById('regUsername').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const pass = document.getElementById('regPassword').value;
+  if (!/^[a-zA-Z][a-zA-Z0-9_]{2,}$/.test(username)) return toast('نام کاربری باید انگلیسی و حداقل ۳ کاراکتر باشد.');
+  if (!/^(?=.*[A-Za-z]{3,})(?=.*\d).{4,}$/.test(pass)) return toast('رمز عبور باید حداقل ۳ حرف انگلیسی و یک عدد داشته باشد.');
+  if (!name || phone.length < 10) return toast('نام و شماره موبایل معتبر وارد کنید.');
+  try {
+    const res = await fetch(API_URL + '/api/register', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ phone, name, pass, username })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(data.error || 'خطا در ثبت‌نام');
+    localStorage.setItem('mellat_currentUser', JSON.stringify({ phone, name, username }));
+    toast('ثبت‌نام با موفقیت انجام شد!');
+    closeModal();
+  } catch { toast('خطا در اتصال به سرور.'); }
+}
+
+async function loginWithPassword() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const pass = document.getElementById('loginPassword').value;
+  if (!username || !pass) return toast('لطفاً نام کاربری و رمز را وارد کنید.');
+  try {
+    const res = await fetch(API_URL + '/api/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ user: username, pass, role: 'customer' })
+    });
+    if (res.ok) {
+      const user = await res.json();
+      localStorage.setItem('mellat_currentUser', JSON.stringify(user));
+      toast('خوش آمدید ' + user.name);
+      closeModal();
+    } else {
+      const err = await res.json(); toast(err.error || 'نام کاربری یا رمز اشتباه است.');
+    }
+  } catch { toast('خطا در اتصال به سرور.'); }
+}
+
+function logout() {
+  localStorage.removeItem('mellat_currentUser');
+  closeModal();
+  toast('خارج شدید.');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  fetchProducts(); fetchBanners(); fetchSettings();
+});
 </script>
 </body>
 </html>
