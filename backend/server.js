@@ -201,7 +201,7 @@ app.get('/api/customers/:phone/details', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// ================== ورود / ثبت‌نام / بازیابی ==================
+// ================== ورود / ثبت‌نام ==================
 app.post('/api/login', async (req, res) => {
   const { user, pass, role } = req.body;
   try {
@@ -215,10 +215,7 @@ app.post('/api/login', async (req, res) => {
       return res.status(401).json({ error: 'اطلاعات پیک اشتباه است' });
     }
     
-    const result = await pool.query(
-      'SELECT * FROM users WHERE username = $1 AND pass = $2',
-      [user, pass]
-    );
+    const result = await pool.query('SELECT * FROM users WHERE username = $1 AND pass = $2', [user, pass]);
     if (result.rows.length > 0) {
       const u = result.rows[0];
       return res.json({ success: true, name: u.name, phone: u.phone, username: u.username, role: 'customer' });
