@@ -669,7 +669,7 @@ async function deleteCategory(id) {
   await fetchData(); renderCategories();
 }
 
-// ================== بنرها (ساده‌شده) ==================
+// ================== بنرها ==================
 function renderBanners() {
   document.getElementById('mainContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
@@ -906,40 +906,116 @@ function renderNotifications() {
   `;
 }
 
-// ================== تنظیمات ==================
+// ================== تنظیمات (تایمر + زمان ارسال) ==================
 async function renderSettings() {
   let s = {};
   try {
     const list = await (await fetch(API_URL + '/api/settings')).json();
     list.forEach(x => s[x.key] = x.value);
   } catch {}
+
+  // تنظیمات زمان ارسال: days و slots به‌صورت JSON
+  let deliveryDays = [];
+  let deliverySlots = [];
+  let instantEnabled = s.instant_delivery === 'true';
+  try { deliveryDays = JSON.parse(s.delivery_days || '[]'); } catch {}
+  try { deliverySlots = JSON.parse(s.delivery_slots || '[]'); } catch {}
+
   document.getElementById('mainContent').innerHTML = `
     <h2>تنظیمات سیستم</h2>
+
+    <div class="card">
+      <h3 style="margin-top:0;">تنظیمات تایمر تخفیف</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+        <div class="field"><label>ساعت پایان</label><input type="number" id="set-timer-hour" min="0" max="23" value="${s.timer_hour || '23'}"></div>
+        <div class="field"><label>دقیقه پایان</label><input type="number" id="set-timer-min" min="0" max="59" value="${s.timer_min || '59'}"></div>
+        <div class="field"><label>ثانیه پایان</label><input type="number" id="set-timer-sec" min="0" max="59" value="${s.timer_sec || '59'}"></div>
+      </div>
+
+      <div class="field"><label>عنوان تایمر</label><input id="set-timer-title" value="${s.timer_title || 'تخفیف‌های ویژه'}"></div>
+      <div class="field"><label>درصد تخفیف بنر</label><input type="number" id="set-timer-percent" value="${s.timer_percent || '0'}"></div>
+      <div class="field"><label>رنگ پس‌زمینه تایمر</label><input id="set-timer-bg" value="${s.timer_bg || '#c8102e'}" style="direction:ltr;text-align:left;"></div>
+
+      <div class="field">
+        <label>بکگراند تایمر (اختیاری — اگر آپلود شود، رنگ و عنوان و ایموجی حذف می‌شوند)</label>
+        <input type="file" id="set-timer-bg-img" accept="image/*" onchange="previewTimerBg(this)">
+        <div id="timer-bg-preview">${s.timer_bg_image ? `<img src="${s.timer_bg_image}" style="width:100%;height:100px;object-fit:cover;border-radius:10px;margin-top:10px;">` : ''}</div>
+        <input type="hidden" id="set-timer-bg-image-base64" value="${s.timer_bg_image || ''}">
+      </div>
+      ${s.timer_bg_image ? `<button class="btn soft" onclick="removeTimerBg()">حذف بکگراند تایمر</button>` : ''}
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">تنظیمات زمان ارسال</h3>
+      <div class="field">
+        <label>روزهای ارسال (با کاما جدا کنید — مثلاً: پنجشنبه,جمعه,شنبه)</label>
+        <input id="set-delivery-days" value="${deliveryDays.join(',')}" placeholder="پنجشنبه,جمعه,شنبه">
+      </div>
+      <div class="field">
+        <label>بازه‌های ساعتی ارسال (با کاما جدا کنید — مثلاً: صبح (۸-۱۲),ظهر (۱۲-۱۶),عصر (۱۶-۲۰))</label>
+        <input id="set-delivery-slots" value="${deliverySlots.join(',')}" placeholder="صبح (۸-۱۲),ظهر (۱۲-۱۶),عصر (۱۶-۲۰)">
+      </div>
+      <div class="field">
+        <label>
+          <input type="checkbox" id="set-instant" ${instantEnabled ? 'checked' : ''} style="width:auto;margin-left:6px;">
+          فعال‌سازی گزینه «ارسال آنی»
+        </label>
+      </div>
+    </div>
+
     <div class="card">
       <h3 style="margin-top:0;">تنظیمات فروشگاه</h3>
       <div class="field"><label>هزینه ارسال (تومان)</label><input type="number" id="set-delivery" value="${s.delivery_cost || '35000'}"></div>
-      <div class="field"><label>عنوان تایمر تخفیف</label><input id="set-timer-title" value="${s.timer_title || 'تخفیف‌های ویژه'}"></div>
-      <div class="field"><label>درصد تخفیف بنر</label><input type="number" id="set-timer-percent" value="${s.timer_percent || '0'}"></div>
-      <div class="field"><label>رنگ پس‌زمینه تایمر</label><input id="set-timer-bg" value="${s.timer_bg || '#c8102e'}" style="direction:ltr;text-align:left;"></div>
-      <button class="btn" onclick="saveSettings()">ذخیره تنظیمات</button>
     </div>
+
+    <button class="btn" onclick="saveSettings()">ذخیره همه تنظیمات</button>
   `;
+}
+
+function previewTimerBg(input) {
+  if (input.files && input.files[0]) {
+    let reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById('timer-bg-preview').innerHTML = `<img src="${e.target.result}" style="width:100%;height:100px;object-fit:cover;border-radius:10px;margin-top:10px;">`;
+      document.getElementById('set-timer-bg-image-base64').value = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+async function removeTimerBg() {
+  await fetch(API_URL + '/api/settings', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ key: 'timer_bg_image', value: '' })
+  });
+  renderSettings();
 }
 
 async function saveSettings() {
   const keys = [
-    { key: 'delivery_cost', id: 'set-delivery' },
+    { key: 'timer_hour', id: 'set-timer-hour' },
+    { key: 'timer_min', id: 'set-timer-min' },
+    { key: 'timer_sec', id: 'set-timer-sec' },
     { key: 'timer_title', id: 'set-timer-title' },
     { key: 'timer_percent', id: 'set-timer-percent' },
-    { key: 'timer_bg', id: 'set-timer-bg' }
+    { key: 'timer_bg', id: 'set-timer-bg' },
+    { key: 'timer_bg_image', id: 'set-timer-bg-image-base64' },
+    { key: 'delivery_days', id: 'set-delivery-days' },
+    { key: 'delivery_slots', id: 'set-delivery-slots' },
+    { key: 'delivery_cost', id: 'set-delivery' }
   ];
   for (const k of keys) {
-    const val = document.getElementById(k.id).value;
+    const el = document.getElementById(k.id);
+    if (!el) continue;
     await fetch(API_URL + '/api/settings', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ key: k.key, value: val })
+      body: JSON.stringify({ key: k.key, value: el.value })
     });
   }
+  await fetch(API_URL + '/api/settings', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ key: 'instant_delivery', value: document.getElementById('set-instant').checked ? 'true' : 'false' })
+  });
   await fetchData(); alert('تنظیمات ذخیره شد.');
 }
 
