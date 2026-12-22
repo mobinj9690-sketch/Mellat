@@ -509,7 +509,7 @@ function openProductForm() {
     <div class="field"><label>قیمت</label><input id="f-price" type="number"></div>
     <div class="field"><label>موجودی</label><input id="f-stock" type="number"></div>
     <div class="field"><label>دسته</label>
-      <select id="f-cat">${categories.map(c => `<option value="${c.name}">${c.icon ? c.icon + ' ' : ''}${c.name}</option>`).join('')}</select>
+      <select id="f-cat">${categories.map(c => `<option value="${c.name}">${c.icon && !c.icon.startsWith('data:') ? c.icon + ' ' : ''}${c.name}</option>`).join('')}</select>
     </div>
     <div class="field">
       <label>بارکد</label>
@@ -591,7 +591,7 @@ async function deleteProduct(id) {
   await fetchData(); renderProducts();
 }
 
-// ================== دسته‌بندی‌ها ==================
+// ================== دسته‌بندی‌ها (با آپلود تصویر) ==================
 function renderCategories() {
   document.getElementById('mainContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
@@ -601,7 +601,9 @@ function renderCategories() {
     <div class="card"><table>
       <tr><th>آیکون</th><th>نام دسته</th><th>عملیات</th></tr>
       ${categories.length ? categories.map(c => `<tr>
-        <td style="font-size:24px;">${c.icon || '📁'}</td>
+        <td style="font-size:24px;">
+          ${c.icon ? (c.icon.startsWith('data:') || c.icon.startsWith('http') ? `<img src="${c.icon}" style="width:44px;height:44px;object-fit:cover;border-radius:10px;">` : c.icon) : '📁'}
+        </td>
         <td>${c.name}</td>
         <td>
           <button class="btn soft btn-sm" onclick="editCategory(${c.id})">ویرایش</button>
@@ -612,11 +614,19 @@ function renderCategories() {
   `;
 }
 
+let tempCatImage = '';
+
 function openCategoryForm() {
+  tempCatImage = '';
   document.getElementById('modalContent').innerHTML = `
     <h3>افزودن دسته‌بندی جدید</h3>
     <div class="field"><label>نام دسته</label><input id="cat-name" placeholder="مثلاً لبنیات"></div>
-    <div class="field"><label>آیکون (ایموجی یا لینک تصویر)</label><input id="cat-icon" placeholder="مثلاً 🥛" value="📁"></div>
+    <div class="field"><label>ایموجی (اختیاری)</label><input id="cat-icon" placeholder="مثلاً 🥛" value="📁"></div>
+    <div class="field">
+      <label>یا آپلود تصویر (اختیاری)</label>
+      <input type="file" id="cat-file" accept="image/*" onchange="previewCatImage(this)">
+      <div id="cat-img-preview"></div>
+    </div>
     <button class="btn" onclick="saveCategory()">ذخیره</button>
     <button class="btn soft" onclick="closeModal()">انصراف</button>
   `;
@@ -624,9 +634,21 @@ function openCategoryForm() {
   setTimeout(() => document.getElementById('cat-name')?.focus(), 100);
 }
 
+function previewCatImage(input) {
+  if (input.files && input.files[0]) {
+    let reader = new FileReader();
+    reader.onload = function(e) {
+      tempCatImage = e.target.result;
+      document.getElementById('cat-img-preview').innerHTML = `<img src="${tempCatImage}" style="width:70px;height:70px;object-fit:cover;border-radius:10px;margin-top:8px;">`;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
 async function saveCategory() {
   const name = document.getElementById('cat-name').value.trim();
-  const icon = document.getElementById('cat-icon').value.trim() || null;
+  const iconEmoji = document.getElementById('cat-icon').value.trim();
+  const icon = tempCatImage || iconEmoji || null;
   if (!name) return alert('نام دسته را وارد کنید.');
   const res = await fetch(API_URL + '/api/categories', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -640,10 +662,17 @@ async function saveCategory() {
 function editCategory(id) {
   const c = categories.find(x => x.id == id);
   if (!c) return;
+  tempCatImage = c.icon && c.icon.startsWith('data:') ? c.icon : '';
+  const isEmoji = c.icon && !c.icon.startsWith('data:') && !c.icon.startsWith('http');
   document.getElementById('modalContent').innerHTML = `
     <h3>ویرایش دسته‌بندی</h3>
     <div class="field"><label>نام دسته</label><input id="cat-name" value="${c.name}"></div>
-    <div class="field"><label>آیکون</label><input id="cat-icon" value="${c.icon || ''}"></div>
+    <div class="field"><label>ایموجی (اختیاری)</label><input id="cat-icon" value="${isEmoji ? c.icon : ''}" placeholder="مثلاً 🥛"></div>
+    <div class="field">
+      <label>یا آپلود تصویر جدید (اختیاری)</label>
+      <input type="file" id="cat-file" accept="image/*" onchange="previewCatImage(this)">
+      <div id="cat-img-preview">${c.icon && c.icon.startsWith('data:') ? `<img src="${c.icon}" style="width:70px;height:70px;object-fit:cover;border-radius:10px;margin-top:8px;">` : ''}</div>
+    </div>
     <button class="btn" onclick="updateCategory(${id})">ذخیره تغییرات</button>
     <button class="btn soft" onclick="closeModal()">انصراف</button>
   `;
@@ -652,7 +681,9 @@ function editCategory(id) {
 
 async function updateCategory(id) {
   const name = document.getElementById('cat-name').value.trim();
-  const icon = document.getElementById('cat-icon').value.trim() || null;
+  const iconEmoji = document.getElementById('cat-icon').value.trim();
+  let icon = iconEmoji || null;
+  if (tempCatImage) icon = tempCatImage;
   if (!name) return alert('نام دسته را وارد کنید.');
   const res = await fetch(API_URL + '/api/categories/' + id, {
     method: 'PUT', headers: {'Content-Type': 'application/json'},
@@ -906,7 +937,7 @@ function renderNotifications() {
   `;
 }
 
-// ================== تنظیمات (تایمر + زمان ارسال) ==================
+// ================== تنظیمات ==================
 async function renderSettings() {
   let s = {};
   try {
@@ -914,10 +945,7 @@ async function renderSettings() {
     list.forEach(x => s[x.key] = x.value);
   } catch {}
 
-  // تنظیمات زمان ارسال: days و slots به‌صورت JSON
-  let deliveryDays = [];
-  let deliverySlots = [];
-  let instantEnabled = s.instant_delivery === 'true';
+  let deliveryDays = [], deliverySlots = [], instantEnabled = s.instant_delivery === 'true';
   try { deliveryDays = JSON.parse(s.delivery_days || '[]'); } catch {}
   try { deliverySlots = JSON.parse(s.delivery_slots || '[]'); } catch {}
 
