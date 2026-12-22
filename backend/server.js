@@ -27,8 +27,11 @@ async function upgradeDB() {
     
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'customer';`);
     await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier VARCHAR(100);`);
-    // این خط باعث می‌شود ستون نام کاربری در دیتابیس فعلی هم طولانی‌تر شود (رفع خطای value too long)
     await pool.query(`ALTER TABLE couriers ALTER COLUMN username TYPE VARCHAR(255);`);
+    
+    // ===== تغییرات بارکد =====
+    await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS barcode VARCHAR(50);`);
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode) WHERE barcode IS NOT NULL;`);
 
     const adminCheck = await pool.query("SELECT * FROM users WHERE phone = 'admin'");
     if (adminCheck.rows.length === 0) {
@@ -41,22 +44,80 @@ upgradeDB();
 
 app.get('/api/test', (req, res) => res.json({ message: 'Backend is working perfectly!' }));
 
+// ================== محصولات ==================
 app.get('/api/products', async (req, res) => {
-  try { const result = await pool.query('SELECT * FROM products'); res.json(result.rows); } 
+  try { const result = await pool.query('SELECT * FROM products ORDER BY id DESC'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
-app.post('/api/products', async (req, res) => {
-  const { name, cat, price, stock, image } = req.body;
+
+// جستجو با بارکد — هم GET هم POST (برای بارکدخوان‌های اینترنتی)
+app.all('/api/products/barcode/:code', async (req, res) => {
+  const code = req.params.code || req.body?.barcode || req.query?.code;
+  if (!code) return res.status(400).json({ error: 'بارکد ارسال نشد' });
   try {
-    await pool.query('INSERT INTO products (name, cat, price, stock, image) VALUES ($1, $2, $3, $4, $5)', [name, cat, price, stock, image]);
-    res.json({ success: true });
+    const result = await pool.query('SELECT * FROM products WHERE barcode = $1', [String(code)]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'محصولی با این بارکد یافت نشد' });
+    res.json(result.rows[0]);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
+// جستجو با بارکد از طریق query string — برای دستگاه‌هایی که POST با body می‌فرستند
+app.post('/api/products/lookup', async (req, res) => {
+  const { barcode } = req.body;
+  if (!barcode) return res.status(400).json({ error: 'بارکد ارسال نشد' });
+  try {
+    const result = await pool.query('SELECT * FROM products WHERE barcode = $1', [String(barcode)]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'یافت نشد' });
+    res.json(result.rows[0]);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/products', async (req, res) => {
+  const { name, cat, price, stock, image, barcode } = req.body;
+  try {
+    const result = await pool.query(
+      'INSERT INTO products (name, cat, price, stock, image, barcode) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
+      [name, cat, price, stock, image, barcode || null]
+    );
+    res.json({ success: true, id: result.rows[0].id });
+  } catch (err) {
+    if (err.code === '23505') return res.status(400).json({ error: 'این بارکد قبلاً ثبت شده است.' });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// سینک گروهی (Upsert) از پوز یا بارکدخوان اینترنتی
+app.post('/api/products/sync', async (req, res) => {
+  const items = Array.isArray(req.body) ? req.body : [req.body];
+  let inserted = 0, updated = 0, skipped = 0;
+  try {
+    for (const p of items) {
+      if (!p.barcode) { skipped++; continue; }
+      const exist = await pool.query('SELECT id FROM products WHERE barcode = $1', [String(p.barcode)]);
+      if (exist.rows.length > 0) {
+        await pool.query(
+          'UPDATE products SET name=$1, price=$2, stock=$3, cat=COALESCE($4, cat) WHERE barcode=$5',
+          [p.name, p.price, p.stock, p.cat || null, String(p.barcode)]
+        );
+        updated++;
+      } else {
+        await pool.query(
+          'INSERT INTO products (name, cat, price, stock, image, barcode) VALUES ($1,$2,$3,$4,$5,$6)',
+          [p.name, p.cat || 'عمومی', p.price, p.stock, p.image || null, String(p.barcode)]
+        );
+        inserted++;
+      }
+    }
+    res.json({ success: true, inserted, updated, skipped });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 app.delete('/api/products/:id', async (req, res) => {
   try { await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]); res.json({ success: true }); } 
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ================== دسته‌بندی‌ها ==================
 app.get('/api/categories', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM categories'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -77,6 +138,7 @@ app.get('/api/customers', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ================== ورود ==================
 app.post('/api/login', async (req, res) => {
   const { user, pass, role } = req.body;
   try {
@@ -121,6 +183,7 @@ app.post('/api/register', async (req, res) => {
   } catch (err) { res.status(500).json({ error: 'خطا در ثبت‌نام: ' + err.message }); }
 });
 
+// ================== سفارشات ==================
 app.post('/api/orders', async (req, res) => {
   const { user, name, total, address, time } = req.body;
   const date = new Date().toLocaleDateString('fa-IR');
@@ -151,6 +214,7 @@ app.put('/api/orders/:id/status', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ================== پیک‌ها ==================
 app.get('/api/couriers', async (req, res) => {
   try { const result = await pool.query('SELECT id, username, name FROM couriers'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -182,6 +246,7 @@ app.delete('/api/couriers/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ================== اعلان‌ها ==================
 app.get('/api/notifications', async (req, res) => {
   const { role } = req.query;
   try {
@@ -197,6 +262,7 @@ app.put('/api/notifications/read', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ================== کدهای تخفیف ==================
 app.get('/api/coupons', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM coupons'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
@@ -213,6 +279,7 @@ app.delete('/api/coupons/:id', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ================== تنظیمات ==================
 app.get('/api/settings', async (req, res) => {
   try { const result = await pool.query('SELECT * FROM settings'); res.json(result.rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
