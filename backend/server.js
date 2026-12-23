@@ -22,7 +22,7 @@ async function upgradeDB() {
       CREATE TABLE IF NOT EXISTS coupons (id SERIAL PRIMARY KEY, code VARCHAR(50) UNIQUE, percent INTEGER, min_buy INTEGER, active BOOLEAN DEFAULT true);
       CREATE TABLE IF NOT EXISTS settings (key VARCHAR(50) PRIMARY KEY, value TEXT);
       CREATE TABLE IF NOT EXISTS otps (phone VARCHAR(20) PRIMARY KEY, code VARCHAR(10));
-      CREATE TABLE IF NOT EXISTS notifications (id SERIAL PRIMARY KEY, role VARCHAR(50), title VARCHAR(255), message TEXT, read BOOLEAN DEFAULT false, date VARCHAR(50));
+      CREATE TABLE IF NOT EXISTS notifications (id SERIAL PRIMARY KEY, role VARCHAR(50), title VARCHAR(255), message TEXT, read BOOLEAN DEFAULT false, date VARCHAR(50), order_id INTEGER);
     `);
     
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'customer';`);
@@ -31,6 +31,9 @@ async function upgradeDB() {
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS barcode VARCHAR(50);`);
     await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode) WHERE barcode IS NOT NULL;`);
     await pool.query(`ALTER TABLE categories ADD COLUMN IF NOT EXISTS icon TEXT;`);
+
+    // محصولات: حذف منطقی بارکد (نگه‌داشتن ستون برای سازگاری) + افزودن توضیحات
+    await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS description TEXT;`);
 
     await pool.query(`
       CREATE TABLE IF NOT EXISTS banners (
@@ -67,6 +70,7 @@ async function upgradeDB() {
     await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount INTEGER DEFAULT 0;`);
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(100);`);
     await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username) WHERE username IS NOT NULL;`);
+    await pool.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS order_id INTEGER;`);
 
     const adminCheck = await pool.query("SELECT * FROM users WHERE phone = 'admin'");
     if (adminCheck.rows.length === 0) {
@@ -85,28 +89,26 @@ app.get('/api/products', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.all('/api/products/barcode/:code', async (req, res) => {
-  const code = req.params.code || req.body?.barcode || req.query?.code;
-  if (!code) return res.status(400).json({ error: 'بارکد ارسال نشد' });
+app.post('/api/products', async (req, res) => {
+  const { name, cat, price, stock, image, description } = req.body;
   try {
-    const result = await pool.query('SELECT * FROM products WHERE barcode = $1', [String(code)]);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'محصولی با این بارکد یافت نشد' });
-    res.json(result.rows[0]);
+    const result = await pool.query(
+      'INSERT INTO products (name, cat, price, stock, image, description) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
+      [name, cat, price, stock, image, description || null]
+    );
+    res.json({ success: true, id: result.rows[0].id });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.post('/api/products', async (req, res) => {
-  const { name, cat, price, stock, image, barcode } = req.body;
+app.put('/api/products/:id', async (req, res) => {
+  const { name, cat, price, stock, image, description } = req.body;
   try {
-    const result = await pool.query(
-      'INSERT INTO products (name, cat, price, stock, image, barcode) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
-      [name, cat, price, stock, image, barcode || null]
+    await pool.query(
+      'UPDATE products SET name=$1, cat=$2, price=$3, stock=$4, image=COALESCE($5, image), description=$6 WHERE id=$7',
+      [name, cat, price, stock, image || null, description || null, req.params.id]
     );
-    res.json({ success: true, id: result.rows[0].id });
-  } catch (err) {
-    if (err.code === '23505') return res.status(400).json({ error: 'این بارکد قبلاً ثبت شده است.' });
-    res.status(500).json({ error: err.message });
-  }
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 app.delete('/api/products/:id', async (req, res) => {
@@ -338,7 +340,7 @@ app.post('/api/coupons/validate', async (req, res) => {
   if (!code) return res.status(400).json({ error: 'کد تخفیف را وارد کنید' });
   try {
     const result = await pool.query('SELECT * FROM coupons WHERE code = $1 AND active = true', [code]);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'کد تخفیف نامعتبر است' });
+    if (result.rows.length === 0) return res.status(404).json({ error: 'کد تخفیف نامعتبر یا غیرفعال است' });
     const c = result.rows[0];
     if (amount < (c.min_buy || 0)) {
       return res.status(400).json({ error: `حداقل خرید برای این کد ${c.min_buy} تومان است` });
@@ -353,8 +355,8 @@ app.post('/api/orders', async (req, res) => {
   const date = new Date().toLocaleDateString('fa-IR');
   try {
     const result = await pool.query(
-      'INSERT INTO orders (user_phone, name, total, address, time, date, coupon_code, discount) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
-      [user, name, total, address, time, date, coupon_code || null, discount || 0]
+      'INSERT INTO orders (user_phone, name, total, address, time, date, coupon_code, discount, courier) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id',
+      [user, name, total, address, time, date, coupon_code || null, discount || 0, 'ALL']
     );
     const orderId = result.rows[0].id;
     if (Array.isArray(items)) {
@@ -363,8 +365,10 @@ app.post('/api/orders', async (req, res) => {
           [orderId, it.name, it.qty, it.price]);
       }
     }
-    await pool.query('INSERT INTO notifications (role, title, message, date) VALUES ($1,$2,$3,$4)',
-      ['manager', 'سفارش جدید', `سفارش شماره ${orderId} توسط ${name} ثبت شد.`, date]);
+    await pool.query('INSERT INTO notifications (role, title, message, date, order_id) VALUES ($1,$2,$3,$4,$5)',
+      ['manager', 'سفارش جدید', `سفارش شماره ${orderId} توسط ${name} ثبت شد.`, date, orderId]);
+    await pool.query('INSERT INTO notifications (role, title, message, date, order_id) VALUES ($1,$2,$3,$4,$5)',
+      ['courier', 'سفارش جدید', `سفارش شماره ${orderId} آماده ارسال است.`, date, orderId]);
     res.json({ success: true, id: orderId });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
@@ -376,6 +380,16 @@ app.get('/api/orders', async (req, res) => {
     if (user) result = await pool.query('SELECT * FROM orders WHERE user_phone = $1 ORDER BY id DESC', [user]);
     else result = await pool.query('SELECT * FROM orders ORDER BY id DESC');
     res.json(result.rows);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.get('/api/orders/:id/details', async (req, res) => {
+  try {
+    const order = await pool.query('SELECT * FROM orders WHERE id = $1', [req.params.id]);
+    if (order.rows.length === 0) return res.status(404).json({ error: 'سفارش یافت نشد' });
+    const items = await pool.query('SELECT * FROM order_items WHERE order_id = $1', [req.params.id]);
+    const user = await pool.query('SELECT name, phone, username FROM users WHERE phone = $1', [order.rows[0].user_phone]);
+    res.json({ order: order.rows[0], items: items.rows, user: user.rows[0] || null });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -444,6 +458,12 @@ app.post('/api/coupons', async (req, res) => {
   const { code, percent, min_buy } = req.body;
   try {
     await pool.query('INSERT INTO coupons (code, percent, min_buy) VALUES ($1, $2, $3)', [code, percent, min_buy]);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+app.put('/api/coupons/:id/toggle', async (req, res) => {
+  try {
+    await pool.query('UPDATE coupons SET active = NOT active WHERE id = $1', [req.params.id]);
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
