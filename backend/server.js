@@ -31,8 +31,6 @@ async function upgradeDB() {
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS barcode VARCHAR(50);`);
     await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode) WHERE barcode IS NOT NULL;`);
     await pool.query(`ALTER TABLE categories ADD COLUMN IF NOT EXISTS icon TEXT;`);
-
-    // محصولات: حذف منطقی بارکد (نگه‌داشتن ستون برای سازگاری) + افزودن توضیحات
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS description TEXT;`);
 
     await pool.query(`
