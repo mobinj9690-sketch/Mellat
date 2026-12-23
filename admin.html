@@ -210,6 +210,8 @@ function renderSidebar() {
       {id:'customers', label:'👥 مشتری‌ها'},
       {id:'coupons', label:'🎟️ کدهای تخفیف'},
       {id:'couriers', label:'🛵 مدیریت پیک‌ها'},
+      {id:'timer', label:'⏱️ تایمر تخفیف'},
+      {id:'delivery', label:'🚚 مدیریت ارسال'},
       {id:'notifications', label:'🔔 اعلان‌ها', badge: unreadCount},
       {id:'settings', label:'⚙️ تنظیمات'}
     ];
@@ -238,6 +240,8 @@ function navigate(pageId, btn) {
   else if(pageId === 'customers') renderCustomers();
   else if(pageId === 'coupons') renderCoupons();
   else if(pageId === 'couriers') renderCouriers();
+  else if(pageId === 'timer') renderTimer();
+  else if(pageId === 'delivery') renderDelivery();
   else if(pageId === 'notifications') renderNotifications();
   else if(pageId === 'settings') renderSettings();
   else if(pageId === 'courier-orders') renderCourierOrders();
@@ -354,9 +358,11 @@ function renderAdminOrders() {
   document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت سفارش‌ها</h2>
     <div class="card"><table>
-      <tr><th>کد</th><th>مشتری</th><th>پیک</th><th>وضعیت</th><th>تغییر</th></tr>
+      <tr><th>کد</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th><th>تغییر وضعیت</th><th>جزئیات</th></tr>
       ${orders.map(o => `<tr>
-        <td>${o.id}</td><td>${o.name}</td><td>${o.courier || 'تعیین نشده'}</td>
+        <td>${o.id}</td>
+        <td>${o.name}</td>
+        <td>${fa(o.total)} ت</td>
         <td><span class="badge b-${o.status}">${['','بررسی','بسته‌بندی','ارسال','تحویل'][o.status]}</span></td>
         <td><select onchange="updateOrderStatus(${o.id}, this.value)" style="padding:5px;border-radius:8px;">
           <option value="1" ${o.status==1?'selected':''}>بررسی</option>
@@ -364,6 +370,7 @@ function renderAdminOrders() {
           <option value="3" ${o.status==3?'selected':''}>ارسال شده</option>
           <option value="4" ${o.status==4?'selected':''}>تحویل شده</option>
         </select></td>
+        <td><button class="btn soft btn-sm" onclick="openOrderDetails(${o.id})">جزئیات</button></td>
       </tr>`).join('')}
     </table></div>
   `;
@@ -374,6 +381,47 @@ async function updateOrderStatus(id, status) {
     method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ status })
   });
   await fetchData(); renderAdminOrders(); alert('وضعیت تغییر کرد.');
+}
+
+async function openOrderDetails(orderId) {
+  try {
+    const res = await fetch(API_URL + '/api/orders/' + orderId + '/details');
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || 'خطا');
+    const o = data.order, items = data.items, u = data.user;
+    document.getElementById('modalContent').innerHTML = `
+      <h3>جزئیات سفارش #${o.id}</h3>
+      <div style="background:#f8fafc;border-radius:12px;padding:14px;margin-bottom:14px;font-size:13px;">
+        <div><b>نام مشتری:</b> ${o.name}</div>
+        <div><b>موبایل:</b> <span style="direction:ltr;display:inline-block;">${o.user_phone}</span></div>
+        <div><b>نام کاربری:</b> <span style="direction:ltr;display:inline-block;">${u?.username || '—'}</span></div>
+        <div><b>تاریخ:</b> ${o.date}</div>
+        <div><b>زمان ارسال:</b> ${o.time || '—'}</div>
+        <div><b>آدرس:</b> ${o.address || '—'}</div>
+        <div><b>کد تخفیف:</b> ${o.coupon_code || '—'}</div>
+      </div>
+      <h4 style="margin:12px 0 8px;">اقلام سفارش</h4>
+      <table>
+        <tr><th>محصول</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr>
+        ${items.map(it => `<tr>
+          <td>${it.product_name}</td>
+          <td>${fa(it.qty)}</td>
+          <td>${fa(it.price)} ت</td>
+          <td>${fa(it.price * it.qty)} ت</td>
+        </tr>`).join('')}
+      </table>
+      <div style="margin-top:14px;background:#f8fafc;border-radius:12px;padding:14px;font-size:13px;">
+        <div style="display:flex;justify-content:space-between;"><span>جمع اقلام:</span><b>${fa(items.reduce((s,i)=>s+i.price*i.qty,0))} ت</b></div>
+        <div style="display:flex;justify-content:space-between;"><span>هزینه ارسال:</span><b>${fa(o.total - items.reduce((s,i)=>s+i.price*i.qty,0) + (o.discount||0))} ت</b></div>
+        <div style="display:flex;justify-content:space-between;color:#16a34a;"><span>تخفیف:</span><b>- ${fa(o.discount||0)} ت</b></div>
+        <div style="display:flex;justify-content:space-between;font-weight:900;color:#0d9488;margin-top:6px;"><span>مبلغ کل:</span><b>${fa(o.total)} ت</b></div>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:10px;">
+        <button class="btn" onclick="closeModal()">بستن</button>
+      </div>
+    `;
+    document.getElementById('modalOverlay').classList.add('open');
+  } catch (e) { alert('خطا در دریافت جزئیات'); }
 }
 
 // ================== مشتریان ==================
@@ -438,8 +486,6 @@ async function openCustomerDetails(phone) {
           </div>
           <div><b>تاریخ:</b> ${o.date} | <b>مبلغ:</b> ${fa(o.total)} تومان ${o.discount ? `(تخفیف: ${fa(o.discount)})` : ''}</div>
           <div><b>آدرس:</b> ${o.address || '—'}</div>
-          ${o.coupon_code ? `<div><b>کد تخفیف:</b> ${o.coupon_code}</div>` : ''}
-          <div style="margin-top:6px;"><b>اقلام:</b></div>
           <ul style="margin:4px 0 0 18px;padding:0;">
             ${(itemsByOrder[o.id] || []).map(it => `<li>${it.product_name} × ${fa(it.qty)} — ${fa(it.price)} ت</li>`).join('') || '<li>بدون آیتم</li>'}
           </ul>
@@ -480,80 +526,56 @@ async function exportSingleCustomerExcel(phone) {
   } catch (e) { alert('خطا در خروجی اکسل'); }
 }
 
-// ================== محصولات ==================
+// ================== محصولات (با توضیحات و ویرایش) ==================
 function renderProducts() {
   document.getElementById('mainContent').innerHTML = `
     <h2>مدیریت محصولات</h2>
     <button class="btn" onclick="openProductForm()" style="margin-bottom:20px;">+ افزودن محصول</button>
     <div class="card"><table>
-      <tr><th>عکس</th><th>نام</th><th>بارکد</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>حذف</th></tr>
+      <tr><th>عکس</th><th>نام</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>عملیات</th></tr>
       ${products.map(p => `<tr>
-        <td>${p.image ? `<img src="${p.image}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;">` : '📦'}</td>
+        <td>${p.image ? `<img src="${p.image}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;">` : '📦'}</td>
         <td>${p.name}</td>
-        <td style="direction:ltr;text-align:left;font-size:11px;">${p.barcode || '—'}</td>
         <td>${p.cat || '—'}</td>
         <td>${fa(p.price)}</td>
-        <td>${fa(p.stock)}</td>
-        <td><button class="btn danger btn-sm" onclick="deleteProduct(${p.id})">حذف</button></td>
+        <td style="color:${p.stock === 1 ? '#e11d48' : 'inherit'};font-weight:${p.stock === 1 ? 'bold' : 'normal'};">${fa(p.stock)}</td>
+        <td>
+          <button class="btn soft btn-sm" onclick="openProductForm(${p.id})">ویرایش</button>
+          <button class="btn danger btn-sm" onclick="deleteProduct(${p.id})">حذف</button>
+        </td>
       </tr>`).join('')}
     </table></div>
   `;
 }
 
-let tempImageBase64 = '';
-function openProductForm() {
+let tempImageBase64 = '', editingProductId = null;
+
+function openProductForm(id) {
+  editingProductId = id || null;
   tempImageBase64 = '';
+  const p = id ? products.find(x => x.id == id) : null;
+
   document.getElementById('modalContent').innerHTML = `
-    <h3>افزودن محصول</h3>
-    <div class="field"><label>نام</label><input id="f-name"></div>
-    <div class="field"><label>قیمت</label><input id="f-price" type="number"></div>
-    <div class="field"><label>موجودی</label><input id="f-stock" type="number"></div>
+    <h3>${id ? 'ویرایش محصول' : 'افزودن محصول'}</h3>
+    <div class="field"><label>نام</label><input id="f-name" value="${p?.name || ''}"></div>
+    <div class="field"><label>قیمت</label><input id="f-price" type="number" value="${p?.price || ''}"></div>
+    <div class="field"><label>موجودی</label><input id="f-stock" type="number" value="${p?.stock || ''}"></div>
     <div class="field"><label>دسته</label>
-      <select id="f-cat">${categories.map(c => `<option value="${c.name}">${c.icon && !c.icon.startsWith('data:') ? c.icon + ' ' : ''}${c.name}</option>`).join('')}</select>
+      <select id="f-cat">${categories.map(c => `<option value="${c.name}" ${p?.cat === c.name ? 'selected' : ''}>${c.icon && !c.icon.startsWith('data:') ? c.icon + ' ' : ''}${c.name}</option>`).join('')}</select>
     </div>
     <div class="field">
-      <label>بارکد</label>
-      <input id="f-barcode" placeholder="بارکد را اسکن یا وارد کنید" style="direction:ltr;text-align:left;"
-             onkeydown="if(event.key==='Enter'){event.preventDefault();lookupBarcode();}">
-      <small id="barcode-status" style="font-size:11px;color:#7a7a7a;"></small>
+      <label>توضیحات (اختیاری)</label>
+      <textarea id="f-desc" rows="3" placeholder="توضیحات محصول...">${p?.description || ''}</textarea>
     </div>
-    <div class="field"><label>عکس</label><input type="file" id="f-image" accept="image/*" onchange="previewImage(this)"><div id="img-preview"></div></div>
+    <div class="field"><label>عکس</label>
+      <input type="file" id="f-image" accept="image/*" onchange="previewImage(this)">
+      <div id="img-preview">${p?.image ? `<img src="${p.image}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;margin-top:10px;">` : ''}</div>
+    </div>
     <button class="btn" onclick="saveProduct()">ذخیره</button>
     <button class="btn soft" onclick="closeModal()">انصراف</button>
   `;
+  if (p?.image) tempImageBase64 = p.image;
   document.getElementById('modalOverlay').classList.add('open');
-  setTimeout(() => {
-    const bc = document.getElementById('f-barcode');
-    if (!bc) return;
-    bc.focus();
-    let timer = null;
-    bc.addEventListener('input', function() {
-      clearTimeout(timer);
-      const val = this.value.trim();
-      if (val.length >= 8) timer = setTimeout(() => lookupBarcode(), 500);
-    });
-  }, 100);
-}
-
-async function lookupBarcode() {
-  const code = document.getElementById('f-barcode').value.trim();
-  if (!code) return;
-  const status = document.getElementById('barcode-status');
-  status.textContent = 'در حال جستجو...';
-  try {
-    const res = await fetch(API_URL + '/api/products/barcode/' + encodeURIComponent(code));
-    if (res.ok) {
-      const p = await res.json();
-      document.getElementById('f-name').value = p.name;
-      document.getElementById('f-price').value = p.price;
-      document.getElementById('f-stock').value = p.stock;
-      if (p.cat) document.getElementById('f-cat').value = p.cat;
-      status.textContent = '✅ محصول یافت شد';
-      status.style.color = '#0d9488';
-    } else {
-      status.textContent = 'بارکد جدید است — اطلاعات را وارد کنید';
-    }
-  } catch { status.textContent = 'خطا در جستجو'; }
 }
 
 function previewImage(input) {
@@ -568,17 +590,19 @@ function previewImage(input) {
 }
 
 async function saveProduct() {
-  const barcode = document.getElementById('f-barcode').value.trim() || null;
-  const res = await fetch(API_URL + '/api/products', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      name: document.getElementById('f-name').value,
-      price: Number(document.getElementById('f-price').value),
-      stock: Number(document.getElementById('f-stock').value),
-      cat: document.getElementById('f-cat').value,
-      image: tempImageBase64,
-      barcode
-    })
+  const body = {
+    name: document.getElementById('f-name').value,
+    price: Number(document.getElementById('f-price').value),
+    stock: Number(document.getElementById('f-stock').value),
+    cat: document.getElementById('f-cat').value,
+    image: tempImageBase64 || null,
+    description: document.getElementById('f-desc').value.trim() || null
+  };
+  const url = editingProductId ? (API_URL + '/api/products/' + editingProductId) : (API_URL + '/api/products');
+  const method = editingProductId ? 'PUT' : 'POST';
+  const res = await fetch(url, {
+    method, headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
   });
   const data = await res.json();
   if (!res.ok) return alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
@@ -591,7 +615,7 @@ async function deleteProduct(id) {
   await fetchData(); renderProducts();
 }
 
-// ================== دسته‌بندی‌ها (با آپلود تصویر) ==================
+// ================== دسته‌بندی‌ها ==================
 function renderCategories() {
   document.getElementById('mainContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
@@ -615,7 +639,6 @@ function renderCategories() {
 }
 
 let tempCatImage = '';
-
 function openCategoryForm() {
   tempCatImage = '';
   document.getElementById('modalContent').innerHTML = `
@@ -633,7 +656,6 @@ function openCategoryForm() {
   document.getElementById('modalOverlay').classList.add('open');
   setTimeout(() => document.getElementById('cat-name')?.focus(), 100);
 }
-
 function previewCatImage(input) {
   if (input.files && input.files[0]) {
     let reader = new FileReader();
@@ -644,7 +666,6 @@ function previewCatImage(input) {
     reader.readAsDataURL(input.files[0]);
   }
 }
-
 async function saveCategory() {
   const name = document.getElementById('cat-name').value.trim();
   const iconEmoji = document.getElementById('cat-icon').value.trim();
@@ -658,7 +679,6 @@ async function saveCategory() {
   if (!res.ok) return alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
   closeModal(); await fetchData(); renderCategories();
 }
-
 function editCategory(id) {
   const c = categories.find(x => x.id == id);
   if (!c) return;
@@ -678,7 +698,6 @@ function editCategory(id) {
   `;
   document.getElementById('modalOverlay').classList.add('open');
 }
-
 async function updateCategory(id) {
   const name = document.getElementById('cat-name').value.trim();
   const iconEmoji = document.getElementById('cat-icon').value.trim();
@@ -693,7 +712,6 @@ async function updateCategory(id) {
   if (!res.ok) return alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
   closeModal(); await fetchData(); renderCategories();
 }
-
 async function deleteCategory(id) {
   if(!confirm('این دسته حذف شود؟')) return;
   await fetch(API_URL + '/api/categories/' + id, { method: 'DELETE' });
@@ -721,7 +739,6 @@ function renderBanners() {
     </table></div>
   `;
 }
-
 let tempBannerImage = '';
 function openBannerForm() {
   tempBannerImage = '';
@@ -734,7 +751,6 @@ function openBannerForm() {
   `;
   document.getElementById('modalOverlay').classList.add('open');
 }
-
 function previewBannerImage(input) {
   if (input.files && input.files[0]) {
     let reader = new FileReader();
@@ -745,7 +761,6 @@ function previewBannerImage(input) {
     reader.readAsDataURL(input.files[0]);
   }
 }
-
 async function saveBanner() {
   const res = await fetch(API_URL + '/api/banners', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -758,7 +773,6 @@ async function saveBanner() {
   if (!res.ok) return alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
   closeModal(); await fetchData(); renderBanners();
 }
-
 function editBanner(id) {
   const b = bannersList.find(x => x.id == id);
   if (!b) return;
@@ -778,7 +792,6 @@ function editBanner(id) {
   `;
   document.getElementById('modalOverlay').classList.add('open');
 }
-
 async function updateBanner(id) {
   const res = await fetch(API_URL + '/api/banners/' + id, {
     method: 'PUT', headers: {'Content-Type': 'application/json'},
@@ -792,25 +805,30 @@ async function updateBanner(id) {
   if (!res.ok) return alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
   closeModal(); await fetchData(); renderBanners();
 }
-
 async function deleteBanner(id) {
   if (!confirm('این بنر حذف شود؟')) return;
   await fetch(API_URL + '/api/banners/' + id, { method: 'DELETE' });
   await fetchData(); renderBanners();
 }
 
-// ================== کدهای تخفیف ==================
+// ================== کدهای تخفیف (با فعال/غیرفعال) ==================
 function renderCoupons() {
   document.getElementById('mainContent').innerHTML = `
     <h2>کدهای تخفیف</h2>
     <button class="btn" onclick="openCouponForm()" style="margin-bottom:20px;">+ کد جدید</button>
     <div class="card"><table>
-      <tr><th>کد</th><th>درصد</th><th>حداقل خرید</th><th>حذف</th></tr>
-      ${coupons.map(c => `<tr><td>${c.code}</td><td>${c.percent}%</td><td>${fa(c.min_buy)}</td><td><button class="btn danger btn-sm" onclick="deleteCoupon(${c.id})">حذف</button></td></tr>`).join('')}
+      <tr><th>کد</th><th>درصد</th><th>حداقل خرید</th><th>وضعیت</th><th>عملیات</th></tr>
+      ${coupons.map(c => `<tr>
+        <td>${c.code}</td><td>${c.percent}%</td><td>${fa(c.min_buy)}</td>
+        <td><span class="badge ${c.active ? 'b-3' : 'b-4'}">${c.active ? 'فعال' : 'غیرفعال'}</span></td>
+        <td>
+          <button class="btn soft btn-sm" onclick="toggleCoupon(${c.id})">${c.active ? 'غیرفعال' : 'فعال'}</button>
+          <button class="btn danger btn-sm" onclick="deleteCoupon(${c.id})">حذف</button>
+        </td>
+      </tr>`).join('')}
     </table></div>
   `;
 }
-
 function openCouponForm() {
   document.getElementById('modalContent').innerHTML = `
     <h3>کد تخفیف جدید</h3>
@@ -822,7 +840,6 @@ function openCouponForm() {
   `;
   document.getElementById('modalOverlay').classList.add('open');
 }
-
 async function saveCoupon() {
   await fetch(API_URL + '/api/coupons', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -834,7 +851,10 @@ async function saveCoupon() {
   });
   closeModal(); await fetchData(); renderCoupons();
 }
-
+async function toggleCoupon(id) {
+  await fetch(API_URL + '/api/coupons/' + id + '/toggle', { method: 'PUT' });
+  await fetchData(); renderCoupons();
+}
 async function deleteCoupon(id) {
   await fetch(API_URL + '/api/coupons/' + id, { method: 'DELETE' });
   await fetchData(); renderCoupons();
@@ -857,7 +877,6 @@ function renderCouriers() {
     </table></div>
   `;
 }
-
 function openCourierForm() {
   document.getElementById('modalContent').innerHTML = `
     <h3>افزودن پیک جدید</h3>
@@ -869,7 +888,6 @@ function openCourierForm() {
   `;
   document.getElementById('modalOverlay').classList.add('open');
 }
-
 async function saveCourier() {
   let name = document.getElementById('cr-name').value.trim();
   let username = document.getElementById('cr-user').value.trim();
@@ -883,7 +901,6 @@ async function saveCourier() {
   if (res.ok) { closeModal(); await fetchData(); renderCouriers(); alert('پیک اضافه شد.'); }
   else alert('خطا: ' + (data.error || 'مشکل ناشناخته'));
 }
-
 function editCourier(id, username, name) {
   document.getElementById('modalContent').innerHTML = `
     <h3>ویرایش پیک</h3>
@@ -895,7 +912,6 @@ function editCourier(id, username, name) {
   `;
   document.getElementById('modalOverlay').classList.add('open');
 }
-
 async function updateCourier(id) {
   await fetch(API_URL + '/api/couriers/' + id, {
     method: 'PUT', headers: {'Content-Type': 'application/json'},
@@ -907,13 +923,188 @@ async function updateCourier(id) {
   });
   closeModal(); await fetchData(); renderCouriers();
 }
-
 async function deleteCourier(id) {
   await fetch(API_URL + '/api/couriers/' + id, { method: 'DELETE' });
   await fetchData(); renderCouriers();
 }
 
-// ================== اعلان‌ها ==================
+// ================== تایمر تخفیف ==================
+async function renderTimer() {
+  let s = {};
+  try { (await (await fetch(API_URL + '/api/settings')).json()).forEach(x => s[x.key] = x.value); } catch {}
+  let timerProducts = [];
+  try { timerProducts = JSON.parse(s.timer_products || '[]'); } catch {}
+  const timerActive = s.timer_active === 'true';
+  const allProducts = s.timer_all_products === 'true';
+
+  document.getElementById('mainContent').innerHTML = `
+    <h2>تایمر تخفیف</h2>
+    <div class="card">
+      <div class="field">
+        <label><input type="checkbox" id="timer-active" ${timerActive ? 'checked' : ''} style="width:auto;margin-left:6px;"> فعال‌سازی تایمر تخفیف</label>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+        <div class="field"><label>ساعت پایان</label><input type="number" id="set-timer-hour" min="0" max="23" value="${s.timer_hour || '23'}"></div>
+        <div class="field"><label>دقیقه پایان</label><input type="number" id="set-timer-min" min="0" max="59" value="${s.timer_min || '59'}"></div>
+        <div class="field"><label>ثانیه پایان</label><input type="number" id="set-timer-sec" min="0" max="59" value="${s.timer_sec || '59'}"></div>
+      </div>
+      <div class="field"><label>عنوان تایمر (اختیاری — اگر خالی باشد نمایش داده نمی‌شود)</label>
+        <input id="set-timer-title" value="${s.timer_title || ''}" placeholder="مثلاً تخفیف‌های ویژه">
+      </div>
+      <div class="field"><label>درصد تخفیف</label><input type="number" id="set-timer-percent" value="${s.timer_percent || '0'}"></div>
+      <div class="field"><label>رنگ پس‌زمینه تایمر</label><input id="set-timer-bg" value="${s.timer_bg || '#c8102e'}" style="direction:ltr;text-align:left;"></div>
+      <div class="field"><label>بکگراند تایمر (اختیاری)</label>
+        <input type="file" id="set-timer-bg-img" accept="image/*" onchange="previewTimerBg(this)">
+        <div id="timer-bg-preview">${s.timer_bg_image ? `<img src="${s.timer_bg_image}" style="width:100%;height:100px;object-fit:cover;border-radius:10px;margin-top:10px;">` : ''}</div>
+        <input type="hidden" id="set-timer-bg-image-base64" value="${s.timer_bg_image || ''}">
+      </div>
+      ${s.timer_bg_image ? `<button class="btn soft" onclick="removeTimerBg()">حذف بکگراند</button>` : ''}
+    </div>
+
+    <div class="card">
+      <h3>محصولات مشمول تخفیف تایمر</h3>
+      <div class="field">
+        <label><input type="checkbox" id="timer-all-products" ${allProducts ? 'checked' : ''} style="width:auto;margin-left:6px;"> همه محصولات</label>
+      </div>
+      <div id="timerProductsBox" style="display:${allProducts ? 'none' : 'block'};">
+        <p style="font-size:12px;color:#6b7280;">محصولات موردنظر را انتخاب کنید:</p>
+        <div style="max-height:300px;overflow-y:auto;border:1px solid #e3e9f2;border-radius:10px;padding:10px;">
+          ${products.map(p => `
+            <label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;">
+              <input type="checkbox" class="timer-product-cb" value="${p.id}" ${timerProducts.includes(p.id) ? 'checked' : ''} style="width:auto;">
+              ${p.name} <span style="color:#6b7280;font-size:11px;">(${fa(p.price)} ت)</span>
+            </label>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+    <button class="btn" onclick="saveTimerSettings()">ذخیره تنظیمات تایمر</button>
+  `;
+  document.getElementById('timer-all-products').addEventListener('change', function() {
+    document.getElementById('timerProductsBox').style.display = this.checked ? 'none' : 'block';
+  });
+}
+function previewTimerBg(input) {
+  if (input.files && input.files[0]) {
+    let reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById('timer-bg-preview').innerHTML = `<img src="${e.target.result}" style="width:100%;height:100px;object-fit:cover;border-radius:10px;margin-top:10px;">`;
+      document.getElementById('set-timer-bg-image-base64').value = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+async function removeTimerBg() {
+  await fetch(API_URL + '/api/settings', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ key: 'timer_bg_image', value: '' })
+  });
+  renderTimer();
+}
+async function saveTimerSettings() {
+  const keys = [
+    { key: 'timer_active', val: document.getElementById('timer-active').checked ? 'true' : 'false' },
+    { key: 'timer_hour', val: document.getElementById('set-timer-hour').value },
+    { key: 'timer_min', val: document.getElementById('set-timer-min').value },
+    { key: 'timer_sec', val: document.getElementById('set-timer-sec').value },
+    { key: 'timer_title', val: document.getElementById('set-timer-title').value },
+    { key: 'timer_percent', val: document.getElementById('set-timer-percent').value },
+    { key: 'timer_bg', val: document.getElementById('set-timer-bg').value },
+    { key: 'timer_bg_image', val: document.getElementById('set-timer-bg-image-base64').value },
+    { key: 'timer_all_products', val: document.getElementById('timer-all-products').checked ? 'true' : 'false' }
+  ];
+  const selectedProducts = [...document.querySelectorAll('.timer-product-cb:checked')].map(cb => Number(cb.value));
+  keys.push({ key: 'timer_products', val: JSON.stringify(selectedProducts) });
+
+  for (const k of keys) {
+    await fetch(API_URL + '/api/settings', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ key: k.key, value: k.val })
+    });
+  }
+  await fetchData(); alert('تنظیمات تایمر ذخیره شد.');
+}
+
+// ================== مدیریت ارسال ==================
+async function renderDelivery() {
+  let s = {};
+  try { (await (await fetch(API_URL + '/api/settings')).json()).forEach(x => s[x.key] = x.value); } catch {}
+  let deliveryDays = [], deliverySlots = [];
+  try { deliveryDays = JSON.parse(s.delivery_days || '[]'); } catch {}
+  try { deliverySlots = JSON.parse(s.delivery_slots || '[]'); } catch {}
+  const instant = s.instant_delivery === 'true';
+
+  const weekDays = ['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+
+  document.getElementById('mainContent').innerHTML = `
+    <h2>مدیریت ارسال</h2>
+    <div class="card">
+      <h3>هزینه ارسال</h3>
+      <div class="field"><label>هزینه ارسال (تومان)</label><input type="number" id="set-delivery" value="${s.delivery_cost || '35000'}"></div>
+    </div>
+
+    <div class="card">
+      <h3>روزهای ارسال</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        ${weekDays.map(d => `<label style="display:flex;align-items:center;gap:6px;background:#f8fafc;padding:8px 12px;border-radius:10px;font-size:13px;">
+          <input type="checkbox" class="del-day-cb" value="${d}" ${deliveryDays.includes(d) ? 'checked' : ''} style="width:auto;">
+          ${d}
+        </label>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>بازه‌های ساعتی ارسال</h3>
+      <div id="slotsBox">
+        ${deliverySlots.map((s, i) => `
+          <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">
+            <input class="slot-input" value="${s}" style="flex:1;padding:10px;border:1px solid #e3e9f2;border-radius:10px;">
+            <button class="btn danger btn-sm" onclick="this.parentElement.remove()">حذف</button>
+          </div>
+        `).join('')}
+      </div>
+      <button class="btn soft btn-sm" onclick="addSlot()">+ افزودن بازه ساعتی</button>
+    </div>
+
+    <div class="card">
+      <label><input type="checkbox" id="set-instant" ${instant ? 'checked' : ''} style="width:auto;margin-left:6px;"> فعال‌سازی گزینه «ارسال آنی»</label>
+    </div>
+
+    <button class="btn" onclick="saveDeliverySettings()">ذخیره تنظیمات ارسال</button>
+  `;
+}
+function addSlot() {
+  const box = document.getElementById('slotsBox');
+  box.insertAdjacentHTML('beforeend', `
+    <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">
+      <input class="slot-input" placeholder="مثلاً ۸ تا ۱۲" style="flex:1;padding:10px;border:1px solid #e3e9f2;border-radius:10px;">
+      <button class="btn danger btn-sm" onclick="this.parentElement.remove()">حذف</button>
+    </div>
+  `);
+}
+async function saveDeliverySettings() {
+  const days = [...document.querySelectorAll('.del-day-cb:checked')].map(cb => cb.value);
+  const slots = [...document.querySelectorAll('.slot-input')].map(i => i.value.trim()).filter(Boolean);
+  const delivery = document.getElementById('set-delivery').value;
+  const instant = document.getElementById('set-instant').checked ? 'true' : 'false';
+
+  const keys = [
+    { key: 'delivery_cost', value: delivery },
+    { key: 'delivery_days', value: JSON.stringify(days) },
+    { key: 'delivery_slots', value: JSON.stringify(slots) },
+    { key: 'instant_delivery', value: instant }
+  ];
+  for (const k of keys) {
+    await fetch(API_URL + '/api/settings', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(k)
+    });
+  }
+  await fetchData(); alert('تنظیمات ارسال ذخیره شد.');
+}
+
+// ================== اعلان‌ها (با کلیک برای جزئیات سفارش) ==================
 function renderNotifications() {
   fetch(API_URL + '/api/notifications/read', {
     method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ role })
@@ -925,131 +1116,42 @@ function renderNotifications() {
     <h2>اعلان‌های من</h2>
     <div class="card">
       ${notifications.length ? notifications.map(n => `
-        <div style="padding:14px;border-bottom:1px solid #e5e7eb;">
+        <div style="padding:14px;border-bottom:1px solid #e5e7eb;cursor:${n.order_id ? 'pointer' : 'default'};" ${n.order_id ? `onclick="openOrderDetails(${n.order_id})"` : ''}>
           <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
             <b style="color:var(--teal)">${n.title}</b>
             <span style="font-size:11px;color:#999;">${n.date}</span>
           </div>
           <p style="margin:0;font-size:13px;">${n.message}</p>
+          ${n.order_id ? `<span style="font-size:11px;color:#0369a1;">👈 برای مشاهده جزئیات سفارش کلیک کنید</span>` : ''}
         </div>
       `).join('') : '<p style="text-align:center;color:#888;">اعلان جدیدی ندارید.</p>'}
     </div>
   `;
 }
 
-// ================== تنظیمات ==================
+// ================== تنظیمات عمومی ==================
 async function renderSettings() {
   let s = {};
-  try {
-    const list = await (await fetch(API_URL + '/api/settings')).json();
-    list.forEach(x => s[x.key] = x.value);
-  } catch {}
-
-  let deliveryDays = [], deliverySlots = [], instantEnabled = s.instant_delivery === 'true';
-  try { deliveryDays = JSON.parse(s.delivery_days || '[]'); } catch {}
-  try { deliverySlots = JSON.parse(s.delivery_slots || '[]'); } catch {}
-
+  try { (await (await fetch(API_URL + '/api/settings')).json()).forEach(x => s[x.key] = x.value); } catch {}
   document.getElementById('mainContent').innerHTML = `
-    <h2>تنظیمات سیستم</h2>
-
+    <h2>تنظیمات عمومی</h2>
     <div class="card">
-      <h3 style="margin-top:0;">تنظیمات تایمر تخفیف</h3>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
-        <div class="field"><label>ساعت پایان</label><input type="number" id="set-timer-hour" min="0" max="23" value="${s.timer_hour || '23'}"></div>
-        <div class="field"><label>دقیقه پایان</label><input type="number" id="set-timer-min" min="0" max="59" value="${s.timer_min || '59'}"></div>
-        <div class="field"><label>ثانیه پایان</label><input type="number" id="set-timer-sec" min="0" max="59" value="${s.timer_sec || '59'}"></div>
-      </div>
-
-      <div class="field"><label>عنوان تایمر</label><input id="set-timer-title" value="${s.timer_title || 'تخفیف‌های ویژه'}"></div>
-      <div class="field"><label>درصد تخفیف بنر</label><input type="number" id="set-timer-percent" value="${s.timer_percent || '0'}"></div>
-      <div class="field"><label>رنگ پس‌زمینه تایمر</label><input id="set-timer-bg" value="${s.timer_bg || '#c8102e'}" style="direction:ltr;text-align:left;"></div>
-
-      <div class="field">
-        <label>بکگراند تایمر (اختیاری — اگر آپلود شود، رنگ و عنوان و ایموجی حذف می‌شوند)</label>
-        <input type="file" id="set-timer-bg-img" accept="image/*" onchange="previewTimerBg(this)">
-        <div id="timer-bg-preview">${s.timer_bg_image ? `<img src="${s.timer_bg_image}" style="width:100%;height:100px;object-fit:cover;border-radius:10px;margin-top:10px;">` : ''}</div>
-        <input type="hidden" id="set-timer-bg-image-base64" value="${s.timer_bg_image || ''}">
-      </div>
-      ${s.timer_bg_image ? `<button class="btn soft" onclick="removeTimerBg()">حذف بکگراند تایمر</button>` : ''}
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0;">تنظیمات زمان ارسال</h3>
-      <div class="field">
-        <label>روزهای ارسال (با کاما جدا کنید — مثلاً: پنجشنبه,جمعه,شنبه)</label>
-        <input id="set-delivery-days" value="${deliveryDays.join(',')}" placeholder="پنجشنبه,جمعه,شنبه">
-      </div>
-      <div class="field">
-        <label>بازه‌های ساعتی ارسال (با کاما جدا کنید — مثلاً: صبح (۸-۱۲),ظهر (۱۲-۱۶),عصر (۱۶-۲۰))</label>
-        <input id="set-delivery-slots" value="${deliverySlots.join(',')}" placeholder="صبح (۸-۱۲),ظهر (۱۲-۱۶),عصر (۱۶-۲۰)">
-      </div>
-      <div class="field">
-        <label>
-          <input type="checkbox" id="set-instant" ${instantEnabled ? 'checked' : ''} style="width:auto;margin-left:6px;">
-          فعال‌سازی گزینه «ارسال آنی»
-        </label>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0;">تنظیمات فروشگاه</h3>
       <div class="field"><label>هزینه ارسال (تومان)</label><input type="number" id="set-delivery" value="${s.delivery_cost || '35000'}"></div>
+      <button class="btn" onclick="saveSettings()">ذخیره تنظیمات</button>
     </div>
-
-    <button class="btn" onclick="saveSettings()">ذخیره همه تنظیمات</button>
   `;
 }
-
-function previewTimerBg(input) {
-  if (input.files && input.files[0]) {
-    let reader = new FileReader();
-    reader.onload = function(e) {
-      document.getElementById('timer-bg-preview').innerHTML = `<img src="${e.target.result}" style="width:100%;height:100px;object-fit:cover;border-radius:10px;margin-top:10px;">`;
-      document.getElementById('set-timer-bg-image-base64').value = e.target.result;
-    };
-    reader.readAsDataURL(input.files[0]);
-  }
-}
-
-async function removeTimerBg() {
-  await fetch(API_URL + '/api/settings', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ key: 'timer_bg_image', value: '' })
-  });
-  renderSettings();
-}
-
 async function saveSettings() {
-  const keys = [
-    { key: 'timer_hour', id: 'set-timer-hour' },
-    { key: 'timer_min', id: 'set-timer-min' },
-    { key: 'timer_sec', id: 'set-timer-sec' },
-    { key: 'timer_title', id: 'set-timer-title' },
-    { key: 'timer_percent', id: 'set-timer-percent' },
-    { key: 'timer_bg', id: 'set-timer-bg' },
-    { key: 'timer_bg_image', id: 'set-timer-bg-image-base64' },
-    { key: 'delivery_days', id: 'set-delivery-days' },
-    { key: 'delivery_slots', id: 'set-delivery-slots' },
-    { key: 'delivery_cost', id: 'set-delivery' }
-  ];
-  for (const k of keys) {
-    const el = document.getElementById(k.id);
-    if (!el) continue;
-    await fetch(API_URL + '/api/settings', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ key: k.key, value: el.value })
-    });
-  }
   await fetch(API_URL + '/api/settings', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ key: 'instant_delivery', value: document.getElementById('set-instant').checked ? 'true' : 'false' })
+    body: JSON.stringify({ key: 'delivery_cost', value: document.getElementById('set-delivery').value })
   });
   await fetchData(); alert('تنظیمات ذخیره شد.');
 }
 
 // ================== سفارش‌های پیک ==================
 function renderCourierOrders() {
-  let myOrders = orders.filter(o => o.courier === currentUser);
+  let myOrders = orders.filter(o => o.courier === 'ALL' || o.courier === currentUser);
   document.getElementById('mainContent').innerHTML = `
     <h2>سفارش‌های من</h2>
     ${myOrders.length ? myOrders.map(o => `
